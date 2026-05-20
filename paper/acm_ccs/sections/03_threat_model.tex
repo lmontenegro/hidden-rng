@@ -1,0 +1,62 @@
+\section{Threat Model}
+\label{sec:threat}
+
+We consider an adversary $\mathcal{A}$ with the following capabilities:
+
+\begin{itemize}
+\item $\mathcal{A}$ observes all public outputs of the cryptographic
+      service: in Experiment A, the signatures $(r, s)$ and hashed
+      messages $h$; in Experiment B, the generated public keys and any
+      ciphertexts derived from them.
+\item $\mathcal{A}$ knows the implementation and parameters, including
+      the algorithm, the curve or NIST parameter set, and which RNG
+      implementation is in use.
+\item $\mathcal{A}$ \emph{does not} directly observe or control the RNG
+      output (no side channels, no memory corruption, no supply-chain
+      substitution of the algorithm implementation).
+\item In the post-quantum experiment, $\mathcal{A}$ also has access to
+      a distinguishing oracle that takes a keypair and returns the most
+      likely entropy source --- we model this as a machine-learning
+      classifier the adversary could train from leaked data of known
+      provenance.
+\end{itemize}
+
+This corresponds to the standard chosen-message and known-public-key
+adversary model from the cryptographic literature, augmented with the
+realistic-for-auditors distinguishing oracle.
+
+\paragraph{Out of scope.}
+Side-channel attacks (timing, power, electromagnetic), fault injection,
+supply-chain substitution of the cryptographic library itself, and
+post-compromise recovery (e.g., the attacker knows the DRBG internal
+state) are out of scope. Our results therefore upper-bound the residual
+security under source-only entropy degradation.
+
+\paragraph{What counts as ``entropy degradation''.}
+We use six entropy regimes covering realistic failure modes plus one
+limit case to anchor the SHAKE-layer analysis (\S\ref{sec:expb:shake}):
+
+\begin{enumerate}
+\item \texttt{qrng}: certified quantum source (SeQRNG) as the control.
+\item \texttt{urandom}: the operating system RNG, baseline.
+\item \texttt{prng\_short\_seed}: AES-CTR seeded with 64 bits of real
+      entropy, models embedded systems with constrained initial pools.
+      The reachable per-keygen-stream space is $2^{64}$, regardless of
+      how many bytes are drawn.
+\item \texttt{prng\_biased}: per-bit Bernoulli with $p(0) = 0.55$, models
+      a hardware source with a subtle bias that no statistical test at
+      the byte level would fail at small sample sizes but that a large-
+      sample chi-square would flag.
+\item \texttt{prng\_fixed}: AES-CTR seeded with a constant 128-bit key.
+      The keystream is stateful within one instance, so 10\,000 keygens
+      consume distinct 32- or 64-byte slices and produce distinct
+      keypairs --- but the entire collection is jointly compressible to
+      the 128-bit seed. Models reseeding-failure incidents in the
+      Debian OpenSSL 2008 class of bug~\cite{debian2008}.
+\item \texttt{prng\_stuck}: returns the same fixed bytes on every
+      \texttt{read()} call. Each keygen sees identical input, so SHAKE
+      and the downstream sampler produce bit-for-bit identical
+      keypairs. This is the limit case we use to verify the SHAKE
+      determinism prediction empirically; we do not claim it models a
+      common deployed bug.
+\end{enumerate}

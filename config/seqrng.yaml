@@ -1,0 +1,18 @@
+# SeQRNG API Configuration
+# Token must be set via environment variable SEQRNG_TOKEN (loaded from .env)
+# NEVER commit the actual token to version control
+
+endpoint: "https://sequrequantumeaas.com/api/v2/get_data"
+verify_ssl: true
+timeout: 30
+
+# One HTTP request returns package_size * package_total bytes.
+# Prefetch loops until total_bytes have been written to the cache file.
+prefetch:
+  output_type: "base64"
+  package_size: 1024          # bytes per package (API field: package_size)
+  package_total: 1024         # packages per request (API field: package_total) -> 1 MB per call
+  self_testing_report: 1
+  total_bytes: 104857600      # ~100 MB total cached entropy
+  cache_dir: "data/qrng_cache"
+  cache_file: "qrng_entropy.bin"

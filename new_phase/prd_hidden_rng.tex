@@ -1,0 +1,1202 @@
+\documentclass[11pt,a4paper]{article}
+
+% ── Packages ──────────────────────────────────────────────────────────────────
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{parskip}
+\usepackage{fancyhdr}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mdframed}
+
+% ── Colors ────────────────────────────────────────────────────────────────────
+\definecolor{seqblue}{RGB}{0,80,158}
+\definecolor{notegreen}{RGB}{0,120,60}
+\definecolor{warnred}{RGB}{180,30,30}
+\definecolor{codegray}{RGB}{245,245,245}
+\definecolor{codelisting}{RGB}{40,40,40}
+
+% ── Hyperref ──────────────────────────────────────────────────────────────────
+\hypersetup{
+  colorlinks=true,
+  linkcolor=seqblue,
+  urlcolor=seqblue,
+  citecolor=seqblue,
+  pdftitle={PRD: The Hidden RNG},
+  pdfauthor={SeQure Quantum Technology}
+}
+
+% ── Header / Footer ───────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\rhead{\textcolor{seqblue}{\small The Hidden RNG --- PRD v0.1}}
+\lhead{\textcolor{seqblue}{\small SeQure Quantum Technology / Confidential Draft}}
+\rfoot{\thepage}
+
+% ── Section formatting ────────────────────────────────────────────────────────
+\titleformat{\section}{\large\bfseries\color{seqblue}}{{\thesection}}{1em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{seqblue}}{{\thesubsection}}{1em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{{\thesubsubsection}}{1em}{}
+
+% ── Code listing style ────────────────────────────────────────────────────────
+\lstdefinestyle{codestyle}{
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small\color{codelisting},
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{gray!40},
+  tabsize=4,
+  showstringspaces=false,
+  keywordstyle=\color{seqblue}\bfseries,
+  commentstyle=\color{notegreen}\itshape,
+  stringstyle=\color{warnred},
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt
+}
+\lstset{style=codestyle}
+
+% ── Note / Warning boxes ──────────────────────────────────────────────────────
+\newmdenv[
+  linecolor=seqblue,
+  backgroundcolor=seqblue!5,
+  linewidth=1pt,
+  innerleftmargin=10pt,
+  innerrightmargin=10pt,
+  innertopmargin=6pt,
+  innerbottommargin=6pt
+]{notebox}
+
+\newmdenv[
+  linecolor=warnred,
+  backgroundcolor=warnred!5,
+  linewidth=1pt,
+  innerleftmargin=10pt,
+  innerrightmargin=10pt,
+  innertopmargin=6pt,
+  innerbottommargin=6pt
+]{warnbox}
+
+% ── Column types ──────────────────────────────────────────────────────────────
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{2cm}
+  {\color{seqblue}\rule{\linewidth}{1.5pt}}\\[0.4cm]
+  {\LARGE\bfseries The Hidden RNG}\\[0.3cm]
+  {\large Entropy Failure Detectability Across Classical\\
+  and Post-Quantum Cryptography}\\[0.2cm]
+  {\color{seqblue}\rule{\linewidth}{1.5pt}}\\[1cm]
+  {\large\textbf{Product Requirements Document --- Research Paper}}\\[0.5cm]
+  {\large Version 0.1 \quad|\quad Working Draft}\\[0.3cm]
+  {\large SeQure Quantum Technology}\\[2cm]
+  \begin{tabular}{ll}
+    \textbf{Status:}   & Internal working document \\
+    \textbf{Audience:} & Research team, Claude Code implementation \\
+    \textbf{Goal:}     & Academic journal submission \\
+  \end{tabular}
+  \vfill
+  {\small\color{gray} This document is confidential. Do not distribute.}
+\end{titlepage}
+
+% ── Table of Contents ─────────────────────────────────────────────────────────
+\tableofcontents
+\newpage
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Thesis and Motivation}
+\label{sec:thesis}
+
+Modern cryptographic security proofs assume access to a high-entropy random source. When that
+assumption fails, the mathematical hardness of the underlying problem is preserved, but the key
+space actually sampled becomes small and enumerable. The central question this paper answers
+empirically is:
+
+\begin{notebox}
+\textit{Given a realistic entropy failure, where in the cryptographic pipeline does the failure
+become observable --- and does the answer change under the post-quantum migration?}
+\end{notebox}
+
+The post-quantum migration driven by NIST's August 2024 finalized standards (FIPS~203,
+204,~205) is replacing RSA and ECC with ML-KEM and ML-DSA across the full stack. Every
+call site that previously generated an ECDSA key or an RSA modulus will, eventually, call an
+ML-KEM or ML-DSA equivalent. Each of those call sites consumes an entropy seed.
+
+The central claim of this paper is the following:
+
+\begin{notebox}
+For many current standard signature and key-exchange algorithms, entropy failures propagate into observable
+structure in public output --- in individual key statistics, in cross-key population structure,
+or in per-operation values --- providing at least a post-hoc detection channel. For
+NIST-standardized post-quantum algorithms, cryptographic extraction in the key generation path
+eliminates all of these channels. The RNG becomes the sole audit point, and output-side
+certification is provably insufficient.
+\end{notebox}
+
+This has a direct practical implication. For classical algorithms, entropy failures eventually
+produce detectable artifacts in public cryptographic material, enabling forensic discovery even
+after the fact. The Heninger et al.\ 2012 batch-GCD analysis of millions of real-world RSA keys
+recovered private keys from embedded devices with weak boot-time entropy; blockchain researchers
+discovered biased ECDSA nonces in Bitcoin wallets by scanning the public ledger for repeated $r$
+values. These are not operational monitoring practices --- they are academic post-mortems on
+public data --- but they demonstrate that a forensic channel exists in principle for classical
+algorithms. For NIST post-quantum algorithms, cryptographic extraction in the key generation path
+eliminates even this forensic channel by construction. A key generated from a 64-bit seed is
+indistinguishable from a key generated from a certified quantum source by any output-side test
+we can construct, yet is recoverable in hours by seed enumeration. The post-quantum migration
+does not introduce new vulnerabilities, but it closes the forensic channels that have historically
+made entropy failures discoverable.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Scope and Non-Goals}
+\label{sec:scope}
+
+\subsection{In Scope}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item Empirical detectability analysis across a defined set of classical and PQC algorithms.
+  \item A unified entropy failure taxonomy applied consistently across all algorithms.
+  \item Per-key statistical tests, cross-key statistical tests, and per-operation tests where
+        applicable.
+  \item Pre-generation and archival of a 500~MB entropy corpus per source, used as a fixed
+        bitstream for all experiments and made available for external validation.
+  \item A battery of randomness tests (NIST SP~800-22, Diehard, TestU01 BigCrush) applied
+        to the raw entropy bitstreams --- not to cryptographic keys --- to demonstrate that
+        broken sources pass standard RNG tests at the bitstream level. Running the test
+        batteries on the pre-generated corpus is outside the Claude Code scope; corpus
+        generation is in scope.
+  \item A seed-enumeration attack demonstration for PQC algorithms and static ECDH.
+  \item A formal statement of the detectability asymmetry.
+\end{itemize}
+
+\subsection{Not in Scope}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item Novel cryptanalytic attacks on any algorithm.
+  \item Side-channel or timing attacks.
+  \item Network-level entropy failures (VM snapshot reuse, boot-time entropy starvation), these are covered by the examples of weak prng data in the study.
+  \item Key management or protocol design recommendations beyond what the experiments
+        directly support.
+  \item A comparison of QRNG vs.\ classical HRNG as entropy sources (this is a separate
+        product question).
+\end{itemize}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Algorithm Coverage}
+\label{sec:algorithms}
+
+Table~\ref{tab:algorithms} defines the full experimental scope. The organizing principle is the
+path from entropy to public output: does entropy feed directly into algebraically structured
+public output, or does it first pass through a cryptographic extractor?
+
+\begin{table}[ht]
+\centering
+\caption{Algorithm coverage, entropy path, and expected detectability.}
+\label{tab:algorithms}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{2.2cm} L{1.6cm} L{4.0cm} L{2.0cm} L{3.5cm}}
+\toprule
+\textbf{Algorithm} & \textbf{Type} & \textbf{Entropy path} & \textbf{Expected detectability} & \textbf{Detection channel} \\
+\midrule
+RSA-2048       & Classical KEM/sig & Random $\to$ prime search $\to$ $n{=}pq$ & Cross-key & GCD on key population \\
+ECDSA (secp256k1) & Classical sig  & Random $\to$ nonce $k$ $\to$ $(r,s)$       & Per-operation & HNP / lattice on signatures \\
+Static ECDH (P-256) & Classical KE & Random $\to$ scalar $\to$ point            & Limited       & Population distance analysis \\
+DSA-2048       & Classical sig     & Random $\to$ nonce $k$ $\to$ $(r,s)$       & Per-operation & HNP (same as ECDSA) \\
+\midrule
+ML-KEM-768     & PQC KEM           & Random $\to$ SHAKE $\to$ sampler $\to$ poly & None expected & Null result \\
+ML-DSA-65      & PQC sig           & Random $\to$ SHAKE $\to$ sampler $\to$ poly & None expected & Null result \\
+SLH-DSA-128s   & PQC sig           & Random $\to$ PRF tree $\to$ key             & None expected & Null result \\
+Falcon-512     & PQC sig           & Random $\to$ Gaussian sampler $\to$ NTRU   & Unknown       & Open question \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{warnbox}
+\textbf{Note on Falcon-512.} Falcon's Gaussian sampler over an NTRU lattice is structurally
+different from SHAKE-based expansion. Whether seed-space compression leaves a detectable
+footprint in Falcon keys is a genuinely open question. This must be treated as an open
+question and reported honestly regardless of the outcome.
+\end{warnbox}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Entropy Failure Taxonomy}
+\label{sec:entropy}
+
+The same six entropy sources are applied uniformly across \textit{all} algorithms. This is
+the key methodological decision: one failure taxonomy, tested everywhere, enabling direct
+cross-algorithm comparison.
+
+\begin{table}[ht]
+\centering
+\caption{Entropy sources, effective seed entropy, and real-world analogs.}
+\label{tab:entropy}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{2.4cm} L{4.5cm} C{2.0cm} L{4.0cm}}
+\toprule
+\textbf{Source ID} & \textbf{Description} & \textbf{Seed entropy (bits)} & \textbf{Real-world analog} \\
+\midrule
+\texttt{qrng}             & Certified quantum source (SeQRNG) & 256 & Gold standard / positive control \\
+\texttt{urandom}          & OS RNG (\texttt{/dev/urandom})    & 256 & Well-configured server \\
+\texttt{prng\_short\_seed} & AES-CTR, 64-bit seed              & 64  & Embedded device, never-reseeded DRBG \\
+\texttt{prng\_biased}     & Bernoulli $p(0){=}0.55$           & $\approx$254 & Weak hardware noise source \\
+\texttt{prng\_fixed}      & AES-CTR, seed$=$42, serial slices & 128 (joint: $\approx$0) & Factory-hardcoded seed, IoT supply chain \\
+\texttt{prng\_stuck}      & Constant output                   & 0   & Theoretical anchor / completely broken \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The \texttt{prng\_short\_seed} and \texttt{prng\_fixed} cases are the most important and
+most realistic. \texttt{prng\_fixed} models a device shipping with a hardcoded DRBG
+seed: each key generation call draws a fresh consecutive slice of the AES-CTR stream, so
+individual keys are distinct and pass all statistical tests, but the entire key population
+is jointly compressible to a single 128-bit value. \texttt{prng\_stuck} serves as a
+sanity-check anchor; it should fail NIST SP~800-22 tests, confirming the test apparatus is
+functioning.
+
+\subsection{Entropy Corpus Pre-Generation}
+\label{sec:corpus}
+
+Before any cryptographic experiment runs, a fixed entropy corpus is generated from each
+of the six sources and stored on disk. All subsequent modules draw from these files rather
+than calling the live source. This design has three benefits: reproducibility (every
+experiment uses the same bits), independence from API availability (the QRNG source
+need only be online once), and external verifiability (any reviewer can run their own
+test battery on the archived files).
+
+\textbf{Corpus specification:}
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Volume:} 500~MB (exactly $500 \times 2^{20}$ bytes) per source.
+  \item \textbf{Format:} Raw binary, one file per source, named
+        \texttt{corpus/\{source\_id\}.bin}.
+  \item \textbf{Metadata sidecar:} A JSON file \texttt{corpus/\{source\_id\}.meta.json}
+        recording: source ID, generation timestamp, software version, seed value
+        (for \texttt{prng\_short\_seed}, recorded for reproducibility), SHA-256 hash
+        of the binary file.
+  \item \textbf{Total storage:} $6 \times 500~\text{MB} = 3~\text{GB}$.
+\end{itemize}
+
+\textbf{Generation instructions for Claude Code} (Module~0b,
+\texttt{src/entropy/generate\_corpus.py}):
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item Instantiate each entropy source class from \texttt{sources.py}.
+  \item Write bytes in chunks of 1~MB to avoid memory pressure.
+  \item After writing, compute and verify the SHA-256 hash.
+  \item Write the metadata sidecar.
+  \item Log progress to stdout: bytes written, estimated time remaining.
+  \item For \texttt{QRNGSource}: rate-limit to the API's maximum throughput;
+        expect generation to take several minutes. Log any API errors and retry
+        with exponential backoff (max 5 retries).
+  \item For \texttt{StuckPRNG}: generation is trivial but include it for
+        completeness of the corpus.
+\end{enumerate}
+
+\begin{warnbox}
+\textbf{Scope boundary.} Running the randomness test batteries (NIST SP~800-22,
+Diehard, TestU01 BigCrush) on the corpus is \textit{outside} the Claude Code scope.
+These tools are run externally by the research team on the generated \texttt{.bin}
+files. Claude Code is responsible only for generating and verifying the corpus.
+\end{warnbox}
+
+\subsection{Randomness Test Batteries (External, Research Team)}
+\label{sec:rngtests}
+
+The following test batteries are applied by the research team to the pre-generated
+corpus files. They are documented here for completeness of the research design;
+they do not appear in the Claude Code implementation.
+
+\begin{table}[ht]
+\centering
+\caption{Randomness test batteries applied to the entropy corpus.}
+\label{tab:rngbatteries}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{L{2.8cm} L{3.5cm} C{2.0cm} L{4.5cm}}
+\toprule
+\textbf{Battery} & \textbf{Tool} & \textbf{Data needed} & \textbf{Purpose} \\
+\midrule
+NIST SP~800-22  & NIST STS or \texttt{nistrng} & $\geq$10~MB & Standard regulatory battery \\
+Diehard         & \texttt{dieharder}           & $\geq$12~MB & Classical battery, sensitive to different defects \\
+TestU01 BigCrush & \texttt{TestU01} (C library) & $\geq$200~MB & Most stringent available battery \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Expected outcomes:}
+\begin{itemize}[leftmargin=1.5em]
+  \item \texttt{prng\_stuck}: fails all three batteries (sanity check on the apparatus).
+  \item \texttt{prng\_short\_seed}, \texttt{prng\_biased}, \texttt{prng\_fixed}:
+        expected to pass all three batteries. This is the key result at the bitstream
+        layer: a broken entropy source is statistically indistinguishable from a good
+        one, at the raw bit level.
+  \item \texttt{urandom}, \texttt{qrng}: pass all three batteries.
+\end{itemize}
+
+This result, combined with the key-level null results from D1--D4, forms a complete
+chain of evidence: the broken source passes every standard randomness test at the
+bitstream layer \textit{and} every statistical test at the key layer, yet the resulting
+keys are recoverable in hours by seed enumeration. The RNG is the only audit point at
+which the failure is observable.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Detection Methods}
+\label{sec:detection}
+
+Five detection methods are applied uniformly across all algorithms and entropy sources.
+The goal is to give each algorithm the best possible chance of detection, so that null
+results are credible.
+
+\subsection{D1 --- Per-Key Coefficient / Field Statistics}
+\label{sec:d1}
+
+Chi-square goodness-of-fit of the key material against the theoretically expected
+distribution. Autocorrelation at lags $\{1, 2, 3, 5, 7, 10\}$.
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{RSA:} Distribution of prime candidates, bit-length of factors,
+        LSB distribution of $p$ and $q$.
+  \item \textbf{ECDSA / ECDH:} Distribution of private scalar bytes.
+  \item \textbf{DSA:} Distribution of private exponent bytes.
+  \item \textbf{ML-KEM:} NTT coefficient distribution (12-bit, 768 per key).
+  \item \textbf{ML-DSA:} \texttt{s1}/\texttt{s2} symbol distribution (3-bit, 3840 per key).
+  \item \textbf{SLH-DSA / Falcon:} Secret key byte distribution.
+\end{itemize}
+
+\subsection{D2 --- Cross-Key Population Analysis}
+\label{sec:d2}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{RSA (primary):} Pairwise GCD on the full key population per entropy source.
+        This is the Heninger et al.\ attack. Under \texttt{prng\_fixed}, keys sharing a
+        seed orbit should share prime factors.
+  \item \textbf{ECC:} Pairwise Euclidean distance between public key points. Population
+        clustering analysis.
+  \item \textbf{PQC:} Pairwise Hamming distance on public key bytes. Population histogram.
+\end{itemize}
+
+\subsection{D3 --- Per-Operation Leakage (Signatures Only)}
+\label{sec:d3}
+
+Applied to ECDSA, DSA. Collect $N$ signatures per key and apply the HNP lattice attack.
+This is the realistic version of Experiment~A from the existing white paper: the nonce
+generator is replaced with the short-seeded or fixed-seed PRNG, and the question is
+whether the induced nonce correlation makes the HNP tractable.
+
+Parameters: $N \in \{200, 300, 500, 1000\}$, 50 independent keys per entropy source,
+lattice reduction via LLL then BKZ at block sizes $\{20, 25, 30\}$.
+Curve: secp256k1 (production standard, replacing the secp192r1 used in the white paper).
+
+\subsection{D4 --- Machine Learning Distinguisher}
+\label{sec:d4}
+
+Random Forest classifier (200 trees, 70/30 stratified split, 5-fold CV, one-vs-rest AUC)
+applied uniformly across all algorithms. Feature extraction adapted per algorithm as in D1.
+A production distinguisher is considered useful at AUC $\geq 0.8$; chance is $1/6 \approx 0.167$
+on six balanced classes.
+
+\subsection{D5 --- Seed Enumeration Attack}
+\label{sec:d5}
+
+For all PQC algorithms and for static ECDH: given the public key of a keypair generated
+from a secret short seed, enumerate all $2^{\text{seed\_bits}}$ candidates, re-run key
+generation per candidate, and match on the public key. Demonstrated at
+seed\_bits $\in \{20, 24, 28, 32\}$, extrapolated via log-linear fit.
+
+This proves that the absence of detectable output structure does not imply security. The
+attack surface is the seed space, not the algorithm.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Experimental Design}
+\label{sec:expdesign}
+
+\subsection{Sample Sizes}
+\label{sec:samples}
+
+\begin{table}[ht]
+\centering
+\caption{Sample sizes per experimental component.}
+\label{tab:samples}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{L{6cm} C{3cm} L{4cm}}
+\toprule
+\textbf{Component} & \textbf{N per cell} & \textbf{Notes} \\
+\midrule
+Statistical tests D1, D4 (all algorithms) & 10,000 keypairs & Per (algorithm, source) cell \\
+Cross-key GCD, D2 (RSA)                   & 10,000 keypairs & Per source \\
+Per-operation D3 (ECDSA, DSA)             & 500 sigs / key, 50 keys & Per (source, $N$) cell \\
+Seed enumeration D5                       & 20 trials per seed size & Per algorithm \\
+NIST SP~800-22                            & $10^7$ bits & Per source \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Algorithm Parameters}
+\label{sec:params}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{RSA:} 2048-bit modulus (production standard).
+  \item \textbf{ECDSA / ECDH:} secp256k1. This is the Bitcoin-relevant production curve
+        and directly addresses the secp192r1 limitation of the existing white paper.
+  \item \textbf{DSA:} 2048-bit / 256-bit (FIPS 186-4).
+  \item \textbf{ML-KEM:} 768 (NIST Level~3, 192-bit security).
+  \item \textbf{ML-DSA:} 65 (NIST Level~3, for symmetry with ML-KEM-768).
+  \item \textbf{SLH-DSA:} SHAKE-128s.
+  \item \textbf{Falcon:} 512.
+\end{itemize}
+
+\subsection{Implementation Stack}
+\label{sec:impl}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Classical algorithms:} Python \texttt{cryptography} library with a custom
+        RNG callback replacing the entropy source, verified via monkey-patching of the
+        \texttt{os.urandom} call path.
+  \item \textbf{PQC algorithms:} \texttt{liboqs}~0.15.0 with
+        \texttt{OQS\_randombytes\_custom\_algorithm} callback, as in existing Experiment~B.
+  \item \textbf{Lattice attacks:} \texttt{fpylll}~0.6.4 extended to secp256k1 dimensions.
+  \item \textbf{ML:} \texttt{scikit-learn}, RandomForest 200 trees, same pipeline as
+        existing Experiment~B.
+  \item \textbf{RSA GCD:} Custom batched GCD via \texttt{gmpy2}.
+  \item \textbf{NIST SP~800-22:} \texttt{nistrng} Python package or NIST STS binary.
+\end{itemize}
+
+\begin{warnbox}
+\textbf{Critical requirement.} For each library, the RNG injection point must be verified
+to intercept \textit{all} entropy draws made during key generation, not just the top-level
+seed. For \texttt{liboqs} this is confirmed via \texttt{OQS\_randombytes\_custom\_algorithm}.
+For the Python \texttt{cryptography} library, the injection must be verified by comparing
+key populations across sources. If clean injection is not possible for a given algorithm,
+that algorithm must be dropped rather than producing misleading results.
+\end{warnbox}
+
+\subsection{Compute Requirements}
+\label{sec:compute}
+
+secp256k1 HNP attacks at production key size require BKZ block sizes of 25--30 and
+server-class compute. Estimated requirement: a 32-core / 64~GB RAM cloud instance
+running for 48--72 hours for the full D3 campaign. All other experiments run on a
+single laptop.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Expected Results and Narrative Structure}
+\label{sec:results}
+
+The paper is organized around the following sequence of results, each building on the last.
+
+\begin{description}[leftmargin=1.5em, style=nextline]
+
+\item[Result 1: RSA --- cross-key detection works.]
+Under \texttt{prng\_fixed} and \texttt{prng\_short\_seed}, pairwise GCD on the RSA key
+population recovers shared prime factors. Per-key statistics are clean. The detection
+channel is cross-key, not per-key. RSA passes SP~800-22 and per-key tests but fails the
+population test.
+
+\item[Result 2: ECDSA --- per-operation detection works.]
+Under \texttt{prng\_short\_seed} and \texttt{prng\_fixed}, signatures generated with the
+short-seeded nonce generator show exploitable HNP structure. The lattice attack recovers
+the private key from a realistic signature count. Per-key statistics on public keys alone
+are clean. ECDSA passes SP~800-22, passes per-key tests, but the signature stream breaks
+under lattice attack.
+
+\item[Result 3: Static ECDH --- neither channel works well.]
+Per-key statistics are clean. Cross-key population analysis shows limited signal. Seed
+enumeration recovers keys but leaves no detectable footprint. Static ECDH is a transitional
+case: it lacks the per-operation nonce leakage of ECDSA and behaves more like PQC in
+terms of output detectability.
+
+\item[Result 4: ML-KEM, ML-DSA, SLH-DSA --- all channels fail.]
+Replicates and extends existing Experiment~B to two additional algorithms and the full
+entropy source taxonomy. Coefficient statistics, population analysis, and ML distinguisher
+all return null results across the full failure gradient. Seed enumeration recovers keys
+efficiently.
+
+\item[Result 5: Falcon --- open question resolved.]
+If Falcon leaks detectable structure due to its Gaussian sampler, report and analyze. If
+it does not, the general claim is strengthened. Either outcome is a contribution.
+
+\item[Result 6: Seed enumeration is the universal attack vector.]
+For all algorithms under \texttt{prng\_short\_seed} and \texttt{prng\_fixed}, seed
+enumeration recovers keys regardless of whether output-side tests detect anything. The
+RNG is the attack surface in every case. Classical crypto gave defenders a detection
+channel; the post-quantum migration closes it.
+
+\item[Result 7: NIST SP 800-22 fails to detect broken sources.]
+\texttt{prng\_short\_seed} and \texttt{prng\_fixed} pass the full SP~800-22 battery.
+This extends the output-side insufficiency argument from the key layer back to the
+raw entropy layer.
+
+\end{description}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Central Claim}
+\label{sec:claim}
+
+The paper's contribution as it should appear in an abstract:
+
+\begin{notebox}
+We demonstrate empirically that the NIST post-quantum migration changes the detectability
+of entropy failures in cryptographic key generation. For classical algorithms, entropy
+failures propagate into observable structure: RSA key populations with correlated seeds
+share prime factors recoverable by GCD; ECDSA nonce generators with compressed seed
+spaces leak private keys through the Hidden Number Problem. For ML-KEM, ML-DSA, and
+SLH-DSA, cryptographic extraction in the key generation path eliminates all of these
+channels. A key generated from a 64-bit seed is indistinguishable from a key generated
+from a certified quantum source by any coefficient-space, population-level, or
+machine-learning test we could construct, yet is recoverable in hours by seed enumeration.
+The post-quantum migration does not introduce new vulnerabilities, but it silences the
+detection channels that classical deployments relied on. The RNG becomes the sole audit
+point, and output-side certification is provably insufficient.
+\end{notebox}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{What to Discard from the Existing White Paper}
+\label{sec:discard}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item \textbf{Forced MSB-zeroing Experiment~A.} Replace entirely with the realistic
+        HNP experiment (D3) described above.
+  \item \textbf{QRNG vs.\ PRNG framing.} The paper is about entropy quality and
+        detectability, not quantum vs.\ classical randomness sources. SeQRNG appears
+        only as the positive control.
+  \item \textbf{``For the CISO'' callout boxes.} Not appropriate for academic submission.
+  \item \textbf{Grover paragraph} in its current form. Drop or rewrite with careful
+        treatment of circuit complexity vs.\ query complexity.
+  \item \textbf{secp192r1 results.} Replace with secp256k1.
+\end{itemize}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{What to Keep from the Existing White Paper}
+\label{sec:keep}
+
+\begin{itemize}[leftmargin=1.5em]
+  \item Full Experiment~B dataset and analysis, extended to ML-DSA-65, SLH-DSA, Falcon.
+  \item SHAKE input-layer analysis (Section~3.6 of white paper). Condense but keep:
+        rules out the SHAKE-artifact objection.
+  \item Seed enumeration attack and log-linear fit, extended to longer demonstrated range.
+  \item Extended null result across seed sizes 16--128 bits.
+\end{itemize}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Target Venues}
+\label{sec:venues}
+
+\begin{table}[ht]
+\centering
+\caption{Target venues in approximate order of fit.}
+\label{tab:venues}
+\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{L{4cm} L{8cm}}
+\toprule
+\textbf{Venue} & \textbf{Rationale} \\
+\midrule
+USENIX Security      & Strong empirical security work, practical implications valued \\
+IEEE S\&P            & Systems security, broad algorithm coverage fits scope \\
+ACM CCS              & Cryptographic engineering, industry-relevant \\
+CHES                 & If implementation angle emphasized \\
+IEEE TIFS (journal)  & Good fit for extended empirical work \\
+TCHES (journal)      & If hardware/embedded angle added \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The paper is not primarily a theory paper. Pure crypto venues (Crypto, Eurocrypt) are a
+poor fit.
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Open Questions Before Starting}
+\label{sec:openq}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{RNG injection verification.} Confirm clean interception for each library
+        before generating any data.
+  \item \textbf{Literature search.} Verify that output-invisibility of seed compression
+        in lattice PQC has not been formally argued (it follows from SHAKE's extractor
+        property and may exist as a theorem). Also check whether the ECDH null result
+        has been previously observed.
+  \item \textbf{Falcon decision.} Decide early whether to include Falcon. If the Gaussian
+        sampler question is too uncertain or the implementation cost too high, drop it
+        rather than leaving an unresolved open question.
+  \item \textbf{secp256k1 compute budget.} Confirm server access for BKZ-25/30 lattice
+        reduction before committing to secp256k1 HNP campaign.
+\end{enumerate}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Claude Code Implementation Instructions}
+\label{sec:claudecode}
+
+This section provides fully explicit construction instructions for Claude Code to implement
+all experiments. Each module is self-contained. The overall project structure is defined
+first, followed by per-module instructions.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Project Structure}
+\label{sec:structure}
+
+\begin{lstlisting}[language=bash, caption={Repository layout.}]
+hidden-rng/
+  corpus/                   # Pre-generated entropy (500 MB per source, 3 GB total)
+    qrng.bin                # Raw binary bitstream
+    urandom.bin
+    prng_short_seed.bin
+    prng_biased.bin
+    prng_fixed.bin
+    prng_stuck.bin
+    *.meta.json             # SHA-256, timestamp, seed value, version
+  src/
+    entropy/
+      sources.py            # All 6 entropy source classes
+      generate_corpus.py    # Corpus generation and verification (Module 0b)
+    classical/
+      rsa_keygen.py         # RSA key generation with injected entropy
+      ecdsa_keygen.py       # ECDSA key generation + signature collection
+      ecdh_keygen.py        # Static ECDH key generation
+      dsa_keygen.py         # DSA key generation + signature collection
+    pqc/
+      pqc_keygen.py         # liboqs keygen for ML-KEM, ML-DSA, SLH-DSA, Falcon
+    attacks/
+      hnp_attack.py         # HNP lattice attack (secp256k1)
+      rsa_gcd.py            # Batched GCD attack on RSA populations
+      seed_enum.py          # Seed enumeration attack for PQC and ECDH
+    detection/
+      per_key_stats.py      # D1: chi-square, autocorrelation per algorithm
+      cross_key.py          # D2: pairwise distance / GCD analysis
+      ml_classifier.py      # D4: Random Forest distinguisher
+    results/
+      make_figures.py       # Figure generation
+      (JSON/CSV output, one file per campaign)
+    notebooks/
+      (Reproducibility notebooks, one per section)
+  scripts/
+    run_all.sh              # Full campaign runner
+    install.sh              # Dependency installer
+  paper/
+    (LaTeX source)
+\end{lstlisting}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 0: Entropy Sources (\texttt{src/entropy/sources.py})}
+\label{sec:m0}
+
+Implement a base class \texttt{EntropySource} with a single method
+\texttt{get\_bytes(n: int) -> bytes}. Implement the following six subclasses:
+
+\begin{description}[leftmargin=1.5em, style=nextline]
+
+\item[\texttt{QRNGSource}]
+Pull from the SeQRNG REST API. Endpoint:
+\texttt{GET /api/v1/random?length=\{n\}}. Pre-fetch 10~MB on construction and serve
+from a local buffer, refilling when the buffer drops below 1~MB. If the API is
+unavailable, raise a clear exception rather than falling back silently.
+
+\item[\texttt{UrandomSource}]
+Wrap \texttt{os.urandom(n)}.
+
+\item[\texttt{ShortSeedPRNG}]
+AES-CTR mode using Python's \texttt{cryptography} library.
+On construction, draw 8 bytes from \texttt{os.urandom} (64-bit seed),
+expand to a 32-byte AES key by hashing with SHA-256, initialize a stateful
+AES-CTR counter at zero, and serve bytes sequentially.
+The seed value must be logged to the results file for reproducibility.
+
+\item[\texttt{BiasedPRNG}]
+Generate bytes by drawing bits independently with $P(\text{bit}=0) = 0.55$
+using \texttt{numpy.random.Generator} with a fixed seed. Pack bits into bytes.
+
+\item[\texttt{FixedSeedPRNG}]
+AES-CTR with a hardcoded 128-bit key (integer value~42, zero-padded to 16 bytes).
+Serve bytes sequentially from the stream. Each call advances the counter; the
+stream is never reset between keypair generations. This ensures individual
+keypairs are distinct while the population is jointly compressible to the seed.
+
+\item[\texttt{StuckPRNG}]
+Return \texttt{bytes([0xAB] * n)} always.
+
+\end{description}
+
+Write a verification test: generate 1000 bytes from each source and confirm that
+\texttt{FixedSeedPRNG} produces identical output across two fresh instances (same
+seed, same counter start), and that \texttt{ShortSeedPRNG} produces different output
+across two instances (different random seeds).
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 0b: Entropy Corpus Generation
+(\texttt{src/entropy/generate\_corpus.py})}
+\label{sec:m0b}
+
+This module is the first thing Claude Code runs. It generates 500~MB of raw binary
+data from each of the six entropy sources and stores them under \texttt{corpus/}.
+All subsequent modules consume these files; they do not call the live entropy sources
+directly.
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item Accept command-line arguments: \texttt{--size\_mb} (default 500),
+        \texttt{--source} or \texttt{--all\_sources}, \texttt{--output\_dir}
+        (default \texttt{corpus/}).
+  \item For each requested source:
+    \begin{enumerate}
+      \item Instantiate the source class from \texttt{sources.py}.
+      \item Open \texttt{corpus/\{source\_id\}.bin} for writing.
+      \item Write in chunks of exactly 1~MB (1,048,576 bytes) to avoid memory
+            pressure. Log progress to stdout every 50~MB.
+      \item After writing all bytes, compute SHA-256 of the file using
+            \texttt{hashlib} in streaming mode (do not load the full 500~MB
+            into memory).
+      \item Write \texttt{corpus/\{source\_id\}.meta.json} containing:
+        \begin{itemize}
+          \item \texttt{source\_id}: string
+          \item \texttt{size\_bytes}: integer
+          \item \texttt{sha256}: hex string
+          \item \texttt{generated\_at}: ISO-8601 timestamp
+          \item \texttt{python\_version}: string
+          \item \texttt{sources\_module\_version}: SHA-256 of \texttt{sources.py}
+          \item \texttt{seed\_value}: for \texttt{ShortSeedPRNG} only, the
+                64-bit seed as an integer; null for all other sources
+        \end{itemize}
+    \end{enumerate}
+  \item After all sources are written, print a summary table: source, file size,
+        SHA-256 (first 16 hex chars), generation time.
+  \item \textbf{QRNG-specific handling:} The SeQRNG API may have rate limits.
+        Implement chunked fetching with a configurable delay between requests
+        (\texttt{--qrng\_delay\_ms}, default 100). On HTTP error, retry with
+        exponential backoff (base 2s, max 5 retries, jitter). Log total API
+        calls and wall time.
+  \item \textbf{Corpus reader utility:} Implement a helper function
+        \texttt{corpus\_reader(source\_id, offset, n\_bytes)} that opens the
+        binary file, seeks to \texttt{offset}, and reads \texttt{n\_bytes}.
+        All key generation modules use this function rather than calling sources
+        directly, advancing the offset as bytes are consumed. This ensures the
+        same bits are never used twice across different experiments.
+\end{enumerate}
+
+\begin{notebox}
+\textbf{Offset tracking.} Each key generation module must track and persist the
+byte offset into its corpus file so that re-running a module does not reuse
+previously consumed bytes. Store the current offset in
+\texttt{corpus/\{source\_id\}.offset.json}, updated after each module completes.
+\end{notebox}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 1: NIST SP 800-22 Testing (\texttt{src/entropy/nist\_test.py})}
+\label{sec:m1}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item Install \texttt{nistrng} via pip.
+  \item For each of the six entropy sources, generate exactly $10^7$ bits
+        ($1{,}250{,}000$ bytes).
+  \item Run the full \texttt{nistrng} test battery. The battery includes:
+        Frequency, Block Frequency, Runs, Longest Run, Binary Matrix Rank,
+        Spectral (DFT), Non-Overlapping Template, Overlapping Template, Universal,
+        Linear Complexity, Serial, Approximate Entropy, Cumulative Sums,
+        Random Excursions, Random Excursions Variant.
+  \item Save results as a JSON file: per-source, per-test pass/fail and p-value.
+  \item Produce a summary table (LaTeX format) for inclusion in the paper.
+  \item Expected: \texttt{prng\_stuck} fails multiple tests. All other sources pass.
+        This is a sanity check on the apparatus.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 2: RSA Key Generation (\texttt{src/classical/rsa\_keygen.py})}
+\label{sec:m2}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item Use the Python \texttt{cryptography} library.
+  \item Implement RNG injection by monkeypatching
+        \texttt{cryptography.hazmat.primitives.asymmetric.rsa}'s call to
+        \texttt{os.urandom} via a context manager that replaces \texttt{os.urandom}
+        with the active entropy source for the duration of key generation.
+        Verify injection is working by confirming that \texttt{StuckPRNG} causes
+        key generation to produce deterministic output or raise a detectable error.
+  \item Generate 10,000 RSA-2048 keypairs per entropy source (6 sources,
+        60,000 total keypairs).
+  \item For each keypair, extract and store: public modulus $n$ (hex string),
+        public exponent $e$, bit length of $p$, bit length of $q$,
+        LSB of $p$, LSB of $q$.
+  \item Save as JSON: \texttt{results/rsa\_\{source\}\_10k.json}.
+  \item Runtime estimate: approximately 2--4 hours for the full RSA campaign on
+        a modern laptop. Parallelize across sources using \texttt{multiprocessing}.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 3: ECDSA Key Generation and Signatures
+(\texttt{src/classical/ecdsa\_keygen.py})}
+\label{sec:m3}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item Use the Python \texttt{cryptography} library, curve secp256k1.
+  \item Implement RNG injection as in Module~2.
+  \item \textbf{Keypair campaign:} Generate 10,000 keypairs per entropy source.
+        Store public key $x$ and $y$ coordinates as integers.
+  \item \textbf{Signature campaign:} For each of the 6 entropy sources and for
+        $N \in \{200, 300, 500, 1000\}$:
+    \begin{itemize}
+      \item Generate 50 independent private keys (using \texttt{urandom} for the
+            private key scalar --- the entropy source under test governs the
+            \textit{nonce}, not the key).
+      \item For each key, generate $N$ signatures over random 32-byte messages.
+            Each nonce draw uses the active entropy source.
+      \item Store: private key (for ground truth), list of $(r, s, h)$ tuples.
+    \end{itemize}
+  \item Save keypair data as \texttt{results/ecdsa\_keys\_\{source\}.json}.
+        Save signature data as \texttt{results/ecdsa\_sigs\_\{source\}\_N\{n\}.json}.
+\end{enumerate}
+
+\begin{notebox}
+\textbf{Important.} In the signature campaign the private key is generated from
+\texttt{urandom} (strong entropy). Only the per-signature nonce is drawn from
+the entropy source under test. This correctly models the realistic failure scenario:
+a device with a good long-term key but a degraded nonce generator.
+\end{notebox}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 4: Static ECDH Key Generation
+(\texttt{src/classical/ecdh\_keygen.py})}
+\label{sec:m4}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item Use the Python \texttt{cryptography} library, curve P-256 (secp256r1).
+  \item Implement RNG injection as in Module~2.
+  \item Generate 10,000 static ECDH keypairs per entropy source.
+  \item Store public key $x$, $y$ coordinates as integers.
+  \item Save as \texttt{results/ecdh\_keys\_\{source\}.json}.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 5: DSA Key Generation and Signatures
+(\texttt{src/classical/dsa\_keygen.py})}
+\label{sec:m5}
+
+Structurally identical to Module~3 but using DSA-2048/256 (FIPS~186-4). Include
+only if DSA produces materially different results from ECDSA. If the HNP attack
+results are qualitatively the same, DSA may be presented as a brief confirmatory
+result rather than a full section.
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 6: PQC Key Generation (\texttt{src/pqc/pqc\_keygen.py})}
+\label{sec:m6}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item Use \texttt{liboqs}~0.15.0 via \texttt{oqs-python}.
+  \item Implement entropy injection via
+        \texttt{OQS\_randombytes\_custom\_algorithm(callback)}.
+        The callback must be set before each key generation call and must draw
+        from the active entropy source.
+  \item Algorithms: \texttt{ML-KEM-768}, \texttt{ML-DSA-65},
+        \texttt{SPHINCS+-SHAKE-128s} (SLH-DSA), \texttt{Falcon-512}.
+  \item Generate 10,000 keypairs per (algorithm, source) cell.
+        Total: $4 \times 6 \times 10{,}000 = 240{,}000$ keypairs.
+  \item Feature extraction per algorithm:
+    \begin{itemize}
+      \item ML-KEM-768: NTT coefficients (12-bit integers, 768 per key).
+      \item ML-DSA-65: \texttt{s1}/\texttt{s2} symbols (3-bit integers).
+      \item SLH-DSA: raw secret key bytes.
+      \item Falcon-512: secret key polynomial coefficients.
+    \end{itemize}
+  \item Save as \texttt{results/pqc\_\{alg\}\_\{source\}\_10k.json}.
+        Include: raw public key (hex), extracted features (list of ints),
+        source ID, seed value (for \texttt{ShortSeedPRNG}).
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 7: Per-Key Statistics --- D1
+(\texttt{src/detection/per\_key\_stats.py})}
+\label{sec:m7}
+
+For each (algorithm, source) cell:
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Chi-square goodness-of-fit.} Pool all features from the 10,000
+        keypairs. Compare observed frequency distribution to the theoretically
+        expected distribution for that algorithm:
+    \begin{itemize}
+      \item ML-KEM NTT coefficients: uniform on $[0, 3328)$ after Barrett reduction.
+      \item ML-DSA symbols: centered binomial, $\eta=4$.
+      \item RSA prime bytes: approximately uniform (after primality filtering).
+      \item ECC scalar bytes: approximately uniform on $[1, n-1]$.
+    \end{itemize}
+        Use scipy's \texttt{chisquare}. Apply Bonferroni correction for multiple
+        comparisons across cells. Report p-value per cell.
+  \item \textbf{Autocorrelation.} Compute autocorrelation of the pooled feature
+        sequence at lags $\{1, 2, 3, 5, 7, 10\}$. Report max $|\rho|$ per cell.
+  \item Save results as \texttt{results/d1\_stats\_\{alg\}\_\{source\}.json}.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 8: Cross-Key Population Analysis --- D2
+(\texttt{src/detection/cross\_key.py})}
+\label{sec:m8}
+
+\subsubsection{RSA GCD Attack}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item Load the 10,000 RSA moduli per entropy source.
+  \item Implement batched GCD using the product-tree algorithm
+        (Bach and Shallit / Bernstein batch GCD). Use \texttt{gmpy2.mpz} for
+        arbitrary precision. The product-tree approach runs in
+        $O(n \log^2 n)$ rather than $O(n^2)$.
+  \item For each source, report: number of pairs sharing a factor,
+        list of recovered prime factors.
+  \item Under \texttt{prng\_fixed}, expect a significant fraction of key pairs
+        to share factors (keys generated from overlapping seed orbits).
+        Under \texttt{urandom} and \texttt{qrng}, expect zero collisions.
+\end{enumerate}
+
+\subsubsection{ECC / PQC Population Distance}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item For ECDH and ECDSA public keys: compute pairwise Euclidean distance
+        between $(x, y)$ coordinates in the affine representation. Sample 1,000
+        pairs randomly (full pairwise on 10k is $5 \times 10^7$ pairs, expensive).
+        Plot the distance histogram per source.
+  \item For PQC public keys: compute pairwise Hamming distance on the raw public
+        key bytes. Sample 1,000 pairs randomly. Report mean and standard deviation
+        per source. Expected mean is near 0.5 for all sources (random baseline).
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 9: HNP Lattice Attack --- D3
+(\texttt{src/attacks/hnp\_attack.py})}
+\label{sec:m9}
+
+This module implements the Hidden Number Problem attack on ECDSA and DSA using
+secp256k1. This requires \texttt{fpylll} and significant compute for production
+key sizes.
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Input:} A list of $(r, s, h)$ triples from Module~3, a
+        candidate private key (for success verification), and the number of
+        signatures $N$.
+  \item \textbf{Attack construction (Boneh-Venkatesan embedding):}
+    \begin{itemize}
+      \item For each signature, compute $t_i = r_i s_i^{-1} \bmod n$ and
+            $u_i = -h_i s_i^{-1} \bmod n$.
+      \item If the nonce $k_i$ is drawn from a short-seeded generator, consecutive
+            nonces are correlated: they are consecutive outputs of the same AES-CTR
+            stream. The nonces are not biased in the MSB sense, but they lie in a
+            low-dimensional subspace of $\mathbb{Z}_n$. The lattice construction
+            must capture this: build the Boneh-Venkatesan lattice of dimension
+            $N+2$ as in the standard HNP construction, but note that the attack
+            here is not exploiting bit-level bias but seed correlation. This may
+            require a modified lattice construction that exploits the AES-CTR
+            structure. \textbf{This is the technically open part of D3: if
+            standard HNP fails because there is no bit-level bias, the signature
+            campaign still provides a null result that is itself informative.}
+      \item Apply LLL reduction first. If LLL fails to recover the key, apply
+            BKZ at block sizes $\{20, 25, 30\}$ sequentially.
+      \item Report success/failure per trial. Success: recovered vector contains
+            the private key.
+    \end{itemize}
+  \item \textbf{Repetitions:} 20 trials per (source, $N$) cell.
+  \item Save results as \texttt{results/hnp\_\{source\}\_N\{n\}.json}.
+\end{enumerate}
+
+\begin{warnbox}
+\textbf{Technical note.} The standard HNP attack exploits known partial information
+about the nonce (e.g., MSB bits fixed to zero). With a short-seeded AES-CTR nonce
+generator, there is no bit-level bias --- the nonces look uniform locally. The
+attack vector is the small seed space, which means the attacker can enumerate seeds
+and regenerate nonces, then match signatures. This is effectively a seed-enumeration
+attack on the nonce generator, not a classical HNP attack. The correct framing for
+ECDSA under \texttt{prng\_short\_seed} may therefore be D5 (seed enumeration) rather
+than D3 (HNP lattice). Implement both and report whichever succeeds. This distinction
+is itself a result: it clarifies whether seed-space attacks on ECDSA operate through
+the same channel as the PQC attack or a different one.
+\end{warnbox}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 10: RSA and PQC Seed Enumeration --- D5
+(\texttt{src/attacks/seed\_enum.py})}
+\label{sec:m10}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Target algorithms:} ML-KEM-768, ML-DSA-65, SLH-DSA, Falcon-512,
+        static ECDH (P-256), RSA-2048.
+  \item \textbf{Protocol:}
+    \begin{itemize}
+      \item For each target algorithm and seed size
+            $s \in \{20, 24, 28, 32\}$ bits:
+        \begin{enumerate}
+          \item Draw a secret seed of $s$ bits from \texttt{os.urandom}.
+          \item Generate a keypair using that seed (ShortSeedPRNG initialized
+                with the $s$-bit seed).
+          \item Record the public key.
+          \item Enumerate all $2^s$ candidate seeds, regenerate the keypair for
+                each, and match on the public key.
+          \item Record wall time and the recovered seed.
+        \end{enumerate}
+      \item Run 20 independent trials per (algorithm, seed size) cell.
+      \item Measure key generations per second: record total keypairs generated
+            and total wall time.
+    \end{itemize}
+  \item \textbf{Log-linear fit:} Fit $\log_{10}(\text{time}) = a \cdot
+        \text{seed\_bits} + b$ using scipy \texttt{linregress}. Report slope,
+        intercept, 95\% CI. Compare slope to theoretical prediction
+        $\log_{10}(2) \approx 0.301$.
+  \item \textbf{Extrapolation table:} Extrapolate to seed sizes
+        $\{40, 48, 64\}$ bits. Report mean estimated time and 95\% CI from
+        the fit. Label each row with a real-world incident analog where applicable
+        (Debian 2008: $\approx$15 bits; Android 2013: $\approx$32 bits).
+  \item Save as \texttt{results/seed\_enum\_\{alg\}\_\{seed\_bits\}.json}.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 11: Machine Learning Distinguisher --- D4
+(\texttt{src/detection/ml\_classifier.py})}
+\label{sec:m11}
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Feature extraction} (per algorithm, reuse from Module~6 / 7):
+    \begin{itemize}
+      \item Moments: mean, variance, skewness, kurtosis of the coefficient /
+            byte distribution.
+      \item Histogram bins: 16 equal-width bins over the coefficient range.
+      \item Autocorrelation: lags $\{1, 2, 3, 5, 7, 10\}$.
+      \item Total feature vector length: 26 (ML-KEM), 15 (ML-DSA), adapt
+            similarly for other algorithms.
+    \end{itemize}
+  \item \textbf{Classifier:}
+    \begin{itemize}
+      \item \texttt{sklearn.ensemble.RandomForestClassifier(n\_estimators=200,
+            random\_state=42)}.
+      \item Labels: one per entropy source (6-class problem).
+      \item Train/test split: 70/30 stratified.
+      \item 5-fold cross-validation on the training set.
+      \item One-vs-rest ROC curve and AUC per source.
+    \end{itemize}
+  \item \textbf{Reporting:}
+    \begin{itemize}
+      \item Overall accuracy (chance = $1/6 \approx 0.167$).
+      \item AUC per source (useful threshold: $\geq 0.8$).
+      \item Feature importance: bar chart of the top 10 features.
+    \end{itemize}
+  \item Run the classifier separately per algorithm.
+        Save as \texttt{results/d4\_classifier\_\{alg\}.json}.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 12: Results Aggregation and Figure Generation}
+\label{sec:m12}
+
+Produce the following figures in both PDF (for LaTeX) and PNG (for presentations).
+Use \texttt{matplotlib} with a consistent style file.
+
+\begin{enumerate}[leftmargin=1.5em]
+  \item \textbf{Randomness battery summary table.} Rows: entropy sources.
+        Columns: NIST SP~800-22, Diehard, TestU01 BigCrush (pass/fail per battery,
+        with selected p-values). Green = pass, red = fail. This table demonstrates
+        that bitstream-level testing cannot distinguish broken from good sources.
+  \item \textbf{RSA GCD collision count.} Bar chart: number of shared-factor pairs
+        per source.
+  \item \textbf{HNP attack success heatmap.} Rows: entropy source. Columns: $N$.
+        Color: success rate (0--1). One panel per curve (ECDSA secp256k1, DSA).
+  \item \textbf{ML classifier ROC curves.} One subplot per algorithm.
+        All six sources overlaid. Include the chance diagonal.
+  \item \textbf{Chi-square p-value bar chart.} Per (algorithm, source).
+        Reference lines at $\alpha = 0.05$ and $\alpha = 0.01$.
+        Replicate style of Figure~3 of the white paper, extended to all algorithms.
+  \item \textbf{Seed enumeration log-linear plot.} x-axis: seed bits.
+        y-axis: $\log_{10}(\text{wall time / seconds})$.
+        One line per algorithm. Include the theoretical slope reference line.
+  \item \textbf{Detection channel summary table.} Rows: algorithms.
+        Columns: D1 (per-key), D2 (cross-key), D3 (per-op), D4 (ML), D5 (seed enum).
+        Cells: detected / not detected / N/A. This is the paper's central
+        summary figure.
+\end{enumerate}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\subsection{Module 13: Campaign Runner (\texttt{scripts/run\_all.sh})}
+\label{sec:m13}
+
+\begin{lstlisting}[language=bash, caption={Full campaign runner sketch.}]
+#!/usr/bin/env bash
+set -euo pipefail
+
+# 0. Generate and verify 500 MB entropy corpus for all 6 sources
+#    (run once; subsequent steps read from corpus/*.bin)
+python src/entropy/generate_corpus.py --size_mb 500 --all_sources
+
+# NOTE: Randomness test batteries (NIST SP 800-22, Diehard, TestU01 BigCrush)
+# are run by the research team externally on the corpus/*.bin files.
+# This script does not invoke them.
+
+# 1. Key generation campaigns (read entropy from corpus, parallelized by source)
+python src/classical/rsa_keygen.py    --n_keys 10000 --all_sources
+python src/classical/ecdsa_keygen.py  --n_keys 10000 --all_sources \
+                                      --sigs 500 --n_sigkeys 50
+python src/classical/ecdh_keygen.py   --n_keys 10000 --all_sources
+python src/classical/dsa_keygen.py    --n_keys 10000 --all_sources \
+                                      --sigs 500 --n_sigkeys 50
+python src/pqc/pqc_keygen.py          --n_keys 10000 --all_sources \
+                                      --algs mlkem768 mldsa65 slhdsa128s falcon512
+
+# 2. Detection methods
+python src/detection/per_key_stats.py   --all_algs --all_sources  # D1
+python src/detection/cross_key.py       --all_algs --all_sources  # D2
+python src/attacks/hnp_attack.py        --ecdsa --dsa             # D3
+python src/detection/ml_classifier.py   --all_algs                # D4
+python src/attacks/seed_enum.py         --all_algs                # D5
+
+# 3. Figure generation
+python src/results/make_figures.py
+\end{lstlisting}
+
+\subsection{Dependency Installation (\texttt{scripts/install.sh})}
+
+\begin{lstlisting}[language=bash, caption={Dependency installer.}]
+#!/usr/bin/env bash
+pip install cryptography oqs numpy scipy \
+            scikit-learn matplotlib gmpy2 fpylll
+# liboqs must be compiled from source with custom RNG callback:
+# git clone https://github.com/open-quantum-safe/liboqs
+# cmake -DOQS_USE_OPENSSL=ON -DBUILD_SHARED_LIBS=ON ..
+# make -j$(nproc) && make install
+# pip install oqs
+#
+# Randomness test batteries are run externally on corpus/*.bin:
+#   NIST SP 800-22: https://csrc.nist.gov/projects/random-bit-generation/sts-testing
+#   Diehard:        apt install dieharder
+#   TestU01:        http://simul.iro.umontreal.ca/testu01/tu01.html
+\end{lstlisting}
+
+% ══════════════════════════════════════════════════════════════════════════════
+\section{Success Criteria}
+\label{sec:success}
+
+The paper is ready for submission when:
+
+\begin{itemize}[leftmargin=1.5em]
+  \item 500~MB entropy corpus generated and SHA-256 verified for all six sources.
+        Metadata sidecars present and complete.
+  \item Randomness test batteries (run externally) confirm \texttt{prng\_stuck} fails
+        and all other sources pass NIST SP~800-22, Diehard, and TestU01 BigCrush.
+  \item RSA GCD attack shows shared factors under \texttt{prng\_fixed} and
+        \texttt{prng\_short\_seed}, and zero collisions under \texttt{urandom}.
+  \item ECDSA signature campaign produces a clear result (attack success or principled
+        null) for each entropy source.
+  \item ML-KEM, ML-DSA, SLH-DSA all return classifier AUC $\in [0.49, 0.52]$
+        and chi-square p-values above $\alpha = 0.05$ (after correction) for all
+        non-stuck sources.
+  \item Seed enumeration reproduces the log-linear fit with slope
+        $\approx 0.301 \pm 0.03$ for at least three algorithms.
+  \item Falcon result is resolved one way or the other with a clear explanation.
+  \item The anomalous b=4, N=500 result from the existing white paper is resolved
+        (more repetitions or an explanation).
+  \item All code and data are available for reproduction.
+\end{itemize}
+
+\end{document}

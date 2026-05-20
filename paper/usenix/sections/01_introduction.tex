@@ -1,0 +1,108 @@
+\section{Introduction}
+\label{sec:intro}
+
+Every deployed cryptographic primitive consumes randomness at a critical
+step. ECDSA signatures consume a fresh nonce per operation; RSA and
+ECDH key generation consume a random bit string to produce the secret;
+post-quantum key-encapsulation and signature schemes consume a seed that
+is expanded into several kilobytes of pseudo-random material before being
+sampled into the secret key. The security proofs of each of these
+primitives quantify over a uniformly random input; implementations obtain
+that input from a chain of software and hardware generators whose failure
+modes are quiet. A stuck hardware entropy source, a virtualized machine
+that replays a snapshot, a firmware update that re-seeds from a constant
+value --- each of these has caused key-compromise incidents in the last
+two decades~\cite{minerva2020,debian2008,androidwallet2013}, and each was
+invisible to a consumer of the generator's output at the time of the
+compromise.
+
+The classical analysis of nonce-bias attacks on ECDSA is mature. Boneh
+and Venkatesan~\cite{boneh1996} established the Hidden Number Problem
+(HNP) framework; Nguyen and Shparlinski~\cite{nguyen2002} adapted it to
+DSA; and a sequence of follow-up works culminating in
+Minerva~\cite{minerva2020} and Ryan's 2023
+extension~\cite{ryan2023} have broadened the attack to secp256r1-class
+deployments. What has not been systematically measured, to the best of
+our knowledge, is how post-quantum key generation --- the ML-KEM and
+ML-DSA schemes standardized by NIST in FIPS 203 and 204~\cite{fips203,fips204}
+in August 2024 --- responds to the same class of entropy failures. The
+gap is consequential: the post-quantum migration is now underway, and the
+empirical base for entropy-quality expectations in ML-KEM and ML-DSA is
+very thin.
+
+This paper closes part of that gap. We report two experimental campaigns
+run on commodity laptop-scale hardware, using a common entropy-injection
+harness that lets us drive both a classical signature scheme and the two
+NIST post-quantum primitives from the same set of five entropy sources.
+
+\paragraph{Experiment A (ECDSA, \S\ref{sec:expa}).}
+We replay the HNP attack across 480 attack instances on secp192r1,
+varying the number of MSBs forced to zero per nonce, $b \in \{2, 4, 6,
+8\}$, and the signature count $N \in \{80, 100, 150, 200, 300, 500\}$,
+with 20 repetitions per cell. The remaining (non-forced) bits of each
+nonce are drawn from an AES-CTR keystream with a 256-bit seed per run.
+A 60-run positive-control arm replaces this biased generator with a
+self-certifying QRNG. The attack recovers the secp192r1 private key in
+100\% of trials at $b \geq 6$ with $N = 80$ (median 0.35 seconds, LLL
+only); it fails 60/60 times under QRNG-sourced nonces, including at
+$N = 1000$ with BKZ block 20. The transition between these regimes is
+sharp. We emphasize that the biased arm models a specific failure mode
+(an RNG whose MSBs have become predictable) rather than "a PRNG'' in
+the abstract: an honest AES-CTR source without forced MSBs would yield
+the same negative attack outcome as the QRNG. The experiment therefore
+measures the sensitivity of ECDSA to MSB leakage, not a direct
+PRNG-vs-QRNG technology comparison; the latter manifests in
+Experiment~B, where no forced-bit model is needed.
+
+\paragraph{Experiment B (ML-KEM / ML-DSA, \S\ref{sec:expb}).}
+We instrument liboqs 0.15.0 with a custom RNG callback and generate
+100{,}000 keypairs across five entropy sources and two algorithms. From
+each keypair we extract either NTT coefficients (ML-KEM) or $s_1 \| s_2$
+symbols (ML-DSA); we compute pooled chi-square goodness-of-fit tests,
+autocorrelation up to lag 10, and train a Random Forest distinguisher
+with one-vs-rest ROC per source. Every detector returns no signal: the
+distinguisher achieves accuracy 0.2028 / 0.2034 against a chance baseline
+of 0.20, with one-vs-rest AUC $\in$ [0.499, 0.508]. A fixed-seed PRNG
+that produces \emph{the same keypair every time} is not flagged by any of
+our tests.
+
+\paragraph{Security margin translation (\S\ref{sec:margin}).}
+Because the post-quantum output-space tests return no signal, the
+residual attack vector is seed predictability. A PRNG seeded with 64 bits
+reduces ML-KEM-768 security from its nominal 192 bits to 64 bits (a loss
+of 128 bits) and ML-DSA-87 security from 256 to 64 bits (a loss of 192
+bits). None of these losses is visible in the coefficient-space
+detectors. We tabulate the full translation from source entropy to
+effective bits for every combination we tested.
+
+\paragraph{Contributions.} We make four contributions:
+
+\begin{enumerate}
+\item A reproducible empirical sweep of the HNP attack on secp192r1 over
+      bias, signature count, and a certified quantum control arm, with
+      per-cell timing statistics.
+\item A 100{,}000-keypair campaign on ML-KEM-768 and ML-DSA-87 under
+      five entropy regimes, with open-source instrumentation that plugs
+      any \texttt{EntropySource} into liboqs.
+\item Empirical evidence that standard coefficient-space tests and a
+      Random Forest distinguisher cannot detect entropy degradation in
+      the post-quantum schemes we tested, even when the degradation is
+      catastrophic.
+\item A quantitative security-margin translation that maps source entropy
+      to effective security bits, and an argument that source-level
+      certification (e.g., self-certifying QRNG) is the appropriate
+      mitigation layer.
+\end{enumerate}
+
+\paragraph{Paper roadmap.}
+Section~\ref{sec:background} reviews HNP, ML-KEM, ML-DSA, and the
+extractor argument that explains the post-quantum null result.
+Section~\ref{sec:threat} fixes the threat model. Section~\ref{sec:method}
+describes the shared experimental harness, the five entropy sources, and
+the reproducibility environment. Sections~\ref{sec:expa}
+and~\ref{sec:expb} report Experiments A and B respectively.
+Section~\ref{sec:margin} translates the results into effective security
+bits. Section~\ref{sec:discussion} interprets the asymmetry between the
+two experiments and acknowledges limitations. Sections~\ref{sec:related}
+and~\ref{sec:conclusion} cover related work and conclusions. All data
+and code will be made public on acceptance.

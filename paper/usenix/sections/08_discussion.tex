@@ -1,0 +1,163 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{The classical/post-quantum asymmetry}
+
+The two experiments together surface a structural difference between the
+ECDSA failure mode and the ML-KEM/ML-DSA failure mode under degraded
+entropy.
+
+Classical ECDSA leaks its nonce-bias defect into a public observable:
+each signature carries direct algebraic information about the secret,
+and enough signatures combined over the HNP lattice extract the key.
+The defect is loud. An auditor with access to the signature stream can
+run the distinguisher-as-attack we replicate in Experiment A.
+
+Post-quantum key generation hides its seed-predictability defect behind
+a cryptographic extractor. SHAKE absorbs the seed and emits uniform-
+looking bytes, which the sampler consumes to produce coefficients whose
+\emph{marginal} distribution is determined by the sampler's
+specification, not by the seed. Coefficient-space tests measure the
+marginal distribution and therefore see nothing. The defect is silent.
+
+This has a direct operational consequence: the post-quantum transition
+that NIST initiated in August 2024~\cite{fips203,fips204} moves crypto
+towards a regime in which entropy-failure detection has to happen at
+the source, because the output is no longer auditable for source
+quality. An attacker who recovers the seed space --- whether through
+firmware analysis, supply-chain compromise, or exhaustive enumeration
+of a 64-bit DRBG --- reconstructs the keypair without needing to see
+any signature or ciphertext.
+
+\subsection{The white-box adversary is the defender's threat model}
+\label{sec:whitebox}
+
+A reviewer of an early draft of this work asked whether the null result
+in coefficient space left room for an optimistic reading: perhaps the
+extractor argument itself constitutes a de-facto security upgrade,
+laundering seed entropy into uniform keypairs. The seed-enumeration
+attack of Section~\ref{sec:expb-enumeration} closes that door
+empirically. An adversary with only the PRNG specification and a
+public key --- the white-box setup --- recovers the corresponding
+ML-KEM-768 secret key in 3.1 hours on a laptop at
+$\text{seed\_bits} = 32$ and in 12 minutes at 28 bits, with the cost
+scaling at exactly the information-theoretic rate
+($\log_{10}(2)$ per bit). The extractor's cryptographic uniformity of
+\emph{output} does not upgrade the security \emph{against an adversary
+who knows the algorithm}, which is the security model every practical
+protocol assumes.
+
+This is not a distant or contrived adversary. PRNG specifications are
+public by Kerckhoffs's principle; re-running the generator is not a
+cryptanalytic step but a standard deployment capability. The implication
+is structural: for post-quantum key generation, coefficient-space
+artifact tests cannot serve as a certification surface for seed
+entropy. The assumption that seed entropy is adequate has to be
+discharged at the source --- by properties of how the source was
+constructed or measured --- because no property of the downstream
+artifact surfaces the information the defender would need.
+
+\subsection{What the null result does and does not claim}
+
+Our result is that \emph{the tests we ran} cannot distinguish the five
+entropy sources. This is not a claim of information-theoretic
+indistinguishability. In particular:
+
+\begin{itemize}
+\item The attacks in this paper are strictly upstream of each
+      algorithm's underlying hard problem. The HNP attack in
+      Experiment~A extracts the private key from side-information
+      leaked by biased nonces, not from a solution to ECDLP; the
+      seed-enumeration attack in Section~\ref{sec:expb-enumeration}
+      brute-forces the restricted input space of the generator, not
+      MLWE. The mathematical security claims of ECDSA and ML-KEM/ML-DSA
+      are preserved intact; our measurements characterise the
+      \emph{entropy precondition} those claims assume.
+\item The seed-enumeration attack quantifies the true security bound
+      (Table~\ref{tab:seed-enumeration}): attacker cost scales at
+      $\log_{10}(2)$ per seed bit, exactly as the information-
+      theoretic bound predicts. Any argument that routes around this
+      bound requires the seed to be unguessable \emph{by construction}
+      at the source, not by virtue of any output-space test the
+      defender can run.
+\item Side-channel attacks (timing, power, EM) on the key-generation
+      pipeline can in principle reveal information about the seed; we
+      do not measure this.
+\item Better distinguishers might exist. A classifier trained with
+      access to the unserialized internal values (intermediate SHAKE
+      output, pre-sampler bytes) would likely separate the sources; we
+      report the black-box case of a defender that has only the
+      published public key and the extracted secret coefficients.
+\end{itemize}
+
+The result is operationally clear: a defender inspecting keys to
+verify the quality of their entropy pipeline has essentially the same
+toolkit as our distinguisher, and cannot do better. The certification
+burden has to live upstream.
+
+\subsection{Why a certified source closes the gap}
+
+Self-certifying QRNGs based on loophole-free Bell
+tests~\cite{pironio2010,colbeck2012} provide a per-output lower bound on
+the min-entropy of the generated bits, conditional only on the validity
+of quantum mechanics. This is structurally stronger than the
+certification available from any classical entropy source, because the
+certification does not require the defender to trust the hardware
+design.
+
+For the failure modes we measured, the defender has no output-space
+signal to act on: Sections~\ref{sec:expb} and~\ref{sec:expb-enumeration}
+demonstrate that coefficient-space tests are blind across all five
+sources we constructed, and the seed-size sweep confirms the blindness
+holds for \texttt{seed\_bits} $\in \{16, 32, 48, 64, 80, 96, 128\}$
+across the full battery of Phase~4 tests: RF one-vs-rest AUC against
+\texttt{urandom} $\in [0.47, 0.53]$, pooled chi-square $p$-values all
+above the Bonferroni-corrected threshold ($\alpha_\text{corrected} =
+0.05/14 \approx 0.0036$), and pooled autocorrelation at lags 1 and 10
+bounded by $|\rho| \leq 2 \times 10^{-3}$ --- the same order of
+magnitude as the \texttt{urandom} baseline. No test distinguishes
+short-seed-generated keys from \texttt{urandom}-generated keys at any
+seed size in that range. The empirical conclusion is
+therefore that \emph{certification must come from the source, not from
+the stream}. Which kind of source-side certification is adequate for a
+given deployment is a design choice whose assumptions we do not test
+here: a classically-audited HWRNG provides certification conditional
+on trusting the hardware vendor; a Bell-test-certified QRNG provides
+certification conditional only on the validity of quantum
+mechanics~\cite{pironio2010,colbeck2012}. Our experiments establish the
+necessity of source-side certification; the theoretical advantage of
+device-independent certification over hardware-audit certification is
+an argument in the device-independent security literature, not a
+result of this paper.
+
+\subsection{Limitations}
+
+\paragraph{Curve choice in Experiment A.}
+We run the full HNP sweep on secp192r1 because secp256k1 under BKZ block
+25 or larger pushes single-run times past 10 minutes, making a 540-run
+campaign impractical on the laptop budget. The attack generalizes to
+secp256k1; a follow-up campaign on cloud-scale compute is scheduled.
+
+\paragraph{BKZ budget ceiling.}
+In Experiment A we cap BKZ at block size 20 to keep the campaign
+tractable. The result is that bias $b = 2$ and some $b = 4, N$ large
+cells do not converge in our budget. A larger budget would flip some
+cells from ``safe'' to ``broken'' and shift the transition boundary
+left. Our reported effective-security bounds for $b = 2$ are therefore
+upper bounds, not tight.
+
+\paragraph{Distinguisher feature set.}
+Experiment B uses a 26- or 15-dimensional feature set of moments,
+histogram, and autocorrelation lags. More expressive feature families
+(e.g., full coefficient tensors, higher-order cumulants) could in
+principle extract signal we do not see. Given the fundamental
+extractor argument and the observed flatness of feature importances,
+we conjecture the signal is genuinely absent from the coefficient
+distribution; a formal indistinguishability theorem would be a
+welcome follow-up.
+
+\paragraph{Scope of post-quantum algorithms.}
+We test ML-KEM-768 and ML-DSA-87 --- the highest-strength parameter sets
+NIST standardized. Falcon (FIPS 206) and SLH-DSA (FIPS 205) have
+different samplers and may behave differently; that extension is
+future work.

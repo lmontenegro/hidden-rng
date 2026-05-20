@@ -1,0 +1,61 @@
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{HNP attacks against ECDSA.}
+Boneh and Venkatesan~\cite{boneh1996} introduced the HNP framework;
+Nguyen and Shparlinski~\cite{nguyen2002} specialized it to DSA and
+ECDSA. A decade of refinements has followed, with
+Brumley~\cite{brumleytuveri2011} demonstrating remote
+cross-process attacks and the Minerva
+team~\cite{minerva2020} mapping how bias leaks from non-constant-time
+implementations across a wide range of deployed smart cards. Ryan's
+2023 work~\cite{ryan2023} improves the lattice construction so that
+fewer signatures are required at fixed bias, extending the reach to
+secp256r1 and related curves at practical sizes. Our contribution is
+not an algorithmic improvement but an empirical calibration: we measure
+how sharply the attack transitions as a function of $(b, N)$ under a
+fixed reduction budget, and compare against a certified quantum control.
+
+\paragraph{Post-quantum key generation and randomness.}
+Two concurrent lines of work motivate Experiment B. On the QRNG
+integration side, Quside and ICFO demonstrated QRNG-backed post-quantum
+TLS in 2025~\cite{quside2025} with an emphasis on performance, and a
+UC3M group evaluated QRNG integration in OpenSSL~\cite{uc3m2024} with
+a similar focus. Neither quantifies the impact of entropy degradation
+on the final algorithm's security. On the cryptographic side, the
+general extractor argument for SHAKE-based schemes is folklore; what
+we add is an empirical measurement at the chosen-parameters level of
+NIST's standardized schemes, with a distinguisher calibrated against
+realistic PRNG failure modes.
+
+\paragraph{Randomness failures in deployed systems.}
+Key-recovery attacks from randomness failures are a recurring theme in
+the applied-cryptography literature. Heninger and Durumeric's SSL
+census~\cite{heninger2012} identified shared primes across public keys
+due to entropy failures at generation time. The Debian OpenSSL incident
+of 2008~\cite{debian2008} was a supply-chain compromise that reduced
+the DSA/RSA seed space to $2^{15}$ values. Android Bitcoin wallets in
+2013~\cite{androidwallet2013} reused nonces due to a PRNG bug. All of
+these are classical failures, and all surfaced through public-key or
+signature-level observability. We argue that the analogous post-quantum
+failures would \emph{not} surface the same way.
+
+\paragraph{Empirical cryptographic auditing.}
+Fahl et al.~\cite{fahl2012} and subsequent work on large-scale TLS
+scanning have established empirical auditing as a standard tool for
+classical-crypto health checks. Extensions to post-quantum
+certificates~\cite{pqauditing2024} have focused on algorithm-level
+mistakes (wrong parameter sets, invalid ciphertext encodings). The
+entropy-quality dimension of such audits is, to our knowledge, open.
+Our work suggests that public-key inspection is structurally unable to
+cover it.
+
+\paragraph{Source-level entropy certification.}
+Formal device-independent QRNG protocols~\cite{pironio2010,colbeck2012}
+produce per-output min-entropy certificates under the sole assumption
+of quantum mechanics. Their practical realizations (the SeQRNG product
+line being one) are the technology layer that our argument requires:
+it is the place where entropy quality becomes verifiable without
+trusting the hardware vendor. Our work provides an empirical motivation
+for treating such certification as a baseline requirement for
+post-quantum deployments, not an optional upgrade.

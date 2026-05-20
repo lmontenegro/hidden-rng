@@ -1,0 +1,46 @@
+\BOOKMARK [1][-]{section.1}{Thesis and Motivation}{}% 1
+\BOOKMARK [1][-]{section.2}{Scope and Non-Goals}{}% 2
+\BOOKMARK [2][-]{subsection.2.1}{In Scope}{section.2}% 3
+\BOOKMARK [2][-]{subsection.2.2}{Not in Scope}{section.2}% 4
+\BOOKMARK [1][-]{section.3}{Algorithm Coverage}{}% 5
+\BOOKMARK [1][-]{section.4}{Entropy Failure Taxonomy}{}% 6
+\BOOKMARK [2][-]{subsection.4.1}{Entropy Corpus Pre-Generation}{section.4}% 7
+\BOOKMARK [2][-]{subsection.4.2}{Randomness Test Batteries \(External, Research Team\)}{section.4}% 8
+\BOOKMARK [1][-]{section.5}{Detection Methods}{}% 9
+\BOOKMARK [2][-]{subsection.5.1}{D1 \204 Per-Key Coefficient / Field Statistics}{section.5}% 10
+\BOOKMARK [2][-]{subsection.5.2}{D2 \204 Cross-Key Population Analysis}{section.5}% 11
+\BOOKMARK [2][-]{subsection.5.3}{D3 \204 Per-Operation Leakage \(Signatures Only\)}{section.5}% 12
+\BOOKMARK [2][-]{subsection.5.4}{D4 \204 Machine Learning Distinguisher}{section.5}% 13
+\BOOKMARK [2][-]{subsection.5.5}{D5 \204 Seed Enumeration Attack}{section.5}% 14
+\BOOKMARK [1][-]{section.6}{Experimental Design}{}% 15
+\BOOKMARK [2][-]{subsection.6.1}{Sample Sizes}{section.6}% 16
+\BOOKMARK [2][-]{subsection.6.2}{Algorithm Parameters}{section.6}% 17
+\BOOKMARK [2][-]{subsection.6.3}{Implementation Stack}{section.6}% 18
+\BOOKMARK [2][-]{subsection.6.4}{Compute Requirements}{section.6}% 19
+\BOOKMARK [1][-]{section.7}{Expected Results and Narrative Structure}{}% 20
+\BOOKMARK [1][-]{section.8}{Central Claim}{}% 21
+\BOOKMARK [1][-]{section.9}{What to Discard from the Existing White Paper}{}% 22
+\BOOKMARK [1][-]{section.10}{What to Keep from the Existing White Paper}{}% 23
+\BOOKMARK [1][-]{section.11}{Target Venues}{}% 24
+\BOOKMARK [1][-]{section.12}{Open Questions Before Starting}{}% 25
+\BOOKMARK [1][-]{section.13}{Claude Code Implementation Instructions}{}% 26
+\BOOKMARK [2][-]{subsection.13.1}{Project Structure}{section.13}% 27
+\BOOKMARK [2][-]{subsection.13.2}{Module 0: Entropy Sources \(src/entropy/sources.py\)}{section.13}% 28
+\BOOKMARK [2][-]{subsection.13.3}{Module 0b: Entropy Corpus Generation \(src/entropy/generate\137corpus.py\)}{section.13}% 29
+\BOOKMARK [2][-]{subsection.13.4}{Module 1: NIST SP 800-22 Testing \(src/entropy/nist\137test.py\)}{section.13}% 30
+\BOOKMARK [2][-]{subsection.13.5}{Module 2: RSA Key Generation \(src/classical/rsa\137keygen.py\)}{section.13}% 31
+\BOOKMARK [2][-]{subsection.13.6}{Module 3: ECDSA Key Generation and Signatures \(src/classical/ecdsa\137keygen.py\)}{section.13}% 32
+\BOOKMARK [2][-]{subsection.13.7}{Module 4: Static ECDH Key Generation \(src/classical/ecdh\137keygen.py\)}{section.13}% 33
+\BOOKMARK [2][-]{subsection.13.8}{Module 5: DSA Key Generation and Signatures \(src/classical/dsa\137keygen.py\)}{section.13}% 34
+\BOOKMARK [2][-]{subsection.13.9}{Module 6: PQC Key Generation \(src/pqc/pqc\137keygen.py\)}{section.13}% 35
+\BOOKMARK [2][-]{subsection.13.10}{Module 7: Per-Key Statistics \204 D1 \(src/detection/per\137key\137stats.py\)}{section.13}% 36
+\BOOKMARK [2][-]{subsection.13.11}{Module 8: Cross-Key Population Analysis \204 D2 \(src/detection/cross\137key.py\)}{section.13}% 37
+\BOOKMARK [3][-]{subsubsection.13.11.1}{RSA GCD Attack}{subsection.13.11}% 38
+\BOOKMARK [3][-]{subsubsection.13.11.2}{ECC / PQC Population Distance}{subsection.13.11}% 39
+\BOOKMARK [2][-]{subsection.13.12}{Module 9: HNP Lattice Attack \204 D3 \(src/attacks/hnp\137attack.py\)}{section.13}% 40
+\BOOKMARK [2][-]{subsection.13.13}{Module 10: RSA and PQC Seed Enumeration \204 D5 \(src/attacks/seed\137enum.py\)}{section.13}% 41
+\BOOKMARK [2][-]{subsection.13.14}{Module 11: Machine Learning Distinguisher \204 D4 \(src/detection/ml\137classifier.py\)}{section.13}% 42
+\BOOKMARK [2][-]{subsection.13.15}{Module 12: Results Aggregation and Figure Generation}{section.13}% 43
+\BOOKMARK [2][-]{subsection.13.16}{Module 13: Campaign Runner \(scripts/run\137all.sh\)}{section.13}% 44
+\BOOKMARK [2][-]{subsection.13.17}{Dependency Installation \(scripts/install.sh\)}{section.13}% 45
+\BOOKMARK [1][-]{section.14}{Success Criteria}{}% 46

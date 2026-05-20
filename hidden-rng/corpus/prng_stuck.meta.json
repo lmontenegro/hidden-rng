@@ -1,0 +1,10 @@
+{
+  "source_id": "prng_stuck",
+  "size_bytes": 4294967296,
+  "sha256": "3b89f838d68b1cd85c21b12f9af6517f16cff981369c49c5800b4136a7477790",
+  "generated_at": "2026-05-18T00:01:51+00:00",
+  "python_version": "3.13.2",
+  "sources_module_version": "8d08b84d3727cb5d91cc6bf43025cb81ae4d8d15a17a5ae00317efa915eacd3e",
+  "seed_value": null,
+  "generation_seconds": 7.88
+}

@@ -1,0 +1,221 @@
+{
+  "algorithm": "ML-KEM-768",
+  "cells": [
+    {
+      "algorithm": "ML-KEM-768",
+      "seed_bits": 12,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 0.03453333333333333,
+      "wall_seconds_stdev": 0.009600694419328914,
+      "keys_per_second_mean": 47869.333333333336,
+      "trials": [
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 12,
+          "search_space": 4096,
+          "victim_seed": 1064,
+          "recovered_seed": 1064,
+          "recovered": true,
+          "n_candidates_tried": 1065,
+          "wall_seconds": 0.025,
+          "keys_per_second": 42623.6
+        },
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 12,
+          "search_space": 4096,
+          "victim_seed": 2142,
+          "recovered_seed": 2142,
+          "recovered": true,
+          "n_candidates_tried": 2143,
+          "wall_seconds": 0.0442,
+          "keys_per_second": 48489.1
+        },
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 12,
+          "search_space": 4096,
+          "victim_seed": 1804,
+          "recovered_seed": 1804,
+          "recovered": true,
+          "n_candidates_tried": 1805,
+          "wall_seconds": 0.0344,
+          "keys_per_second": 52495.3
+        }
+      ]
+    },
+    {
+      "algorithm": "ML-KEM-768",
+      "seed_bits": 14,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 0.15166666666666667,
+      "wall_seconds_stdev": 0.15845382082276632,
+      "keys_per_second_mean": 49452.566666666666,
+      "trials": [
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 14,
+          "search_space": 16384,
+          "victim_seed": 16220,
+          "recovered_seed": 16220,
+          "recovered": true,
+          "n_candidates_tried": 16221,
+          "wall_seconds": 0.3196,
+          "keys_per_second": 50752.9
+        },
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 14,
+          "search_space": 16384,
+          "victim_seed": 6640,
+          "recovered_seed": 6640,
+          "recovered": true,
+          "n_candidates_tried": 6641,
+          "wall_seconds": 0.1306,
+          "keys_per_second": 50857.6
+        },
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 14,
+          "search_space": 16384,
+          "victim_seed": 224,
+          "recovered_seed": 224,
+          "recovered": true,
+          "n_candidates_tried": 225,
+          "wall_seconds": 0.0048,
+          "keys_per_second": 46747.2
+        }
+      ]
+    },
+    {
+      "algorithm": "ML-KEM-768",
+      "seed_bits": 16,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 0.33716666666666667,
+      "wall_seconds_stdev": 0.060943361683889204,
+      "keys_per_second_mean": 50795.9,
+      "trials": [
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 16,
+          "search_space": 65536,
+          "victim_seed": 14418,
+          "recovered_seed": 14418,
+          "recovered": true,
+          "n_candidates_tried": 14419,
+          "wall_seconds": 0.2829,
+          "keys_per_second": 50961.6
+        },
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 16,
+          "search_space": 65536,
+          "victim_seed": 16513,
+          "recovered_seed": 16513,
+          "recovered": true,
+          "n_candidates_tried": 16514,
+          "wall_seconds": 0.3255,
+          "keys_per_second": 50739.5
+        },
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 16,
+          "search_space": 65536,
+          "victim_seed": 20431,
+          "recovered_seed": 20431,
+          "recovered": true,
+          "n_candidates_tried": 20432,
+          "wall_seconds": 0.4031,
+          "keys_per_second": 50686.6
+        }
+      ]
+    },
+    {
+      "algorithm": "ML-KEM-768",
+      "seed_bits": 18,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 2.2511,
+      "wall_seconds_stdev": 1.896951077387079,
+      "keys_per_second_mean": 50761.066666666666,
+      "trials": [
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 18,
+          "search_space": 262144,
+          "victim_seed": 6116,
+          "recovered_seed": 6116,
+          "recovered": true,
+          "n_candidates_tried": 6117,
+          "wall_seconds": 0.1208,
+          "keys_per_second": 50624.7
+        },
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 18,
+          "search_space": 262144,
+          "victim_seed": 146648,
+          "recovered_seed": 146648,
+          "recovered": true,
+          "n_candidates_tried": 146649,
+          "wall_seconds": 2.8749,
+          "keys_per_second": 51009.7
+        },
+        {
+          "algorithm": "ML-KEM-768",
+          "seed_bits": 18,
+          "search_space": 262144,
+          "victim_seed": 190319,
+          "recovered_seed": 190319,
+          "recovered": true,
+          "n_candidates_tried": 190320,
+          "wall_seconds": 3.7576,
+          "keys_per_second": 50648.8
+        }
+      ]
+    }
+  ],
+  "fit": {
+    "slope": 0.2894711676151691,
+    "intercept": -4.942225498480469,
+    "r_value": 0.9888025591981435,
+    "stderr": 0.030891283697248386,
+    "theoretical_slope_log10_of_2": 0.3010299956639812,
+    "n_points": 4,
+    "extrapolations": {
+      "24": {
+        "log10_seconds": 2.0050825242835897,
+        "seconds_estimate": 101.17716920274192,
+        "human_estimate": "1.7 min"
+      },
+      "28": {
+        "log10_seconds": 3.162967194744266,
+        "seconds_estimate": 1455.3491438775761,
+        "human_estimate": "24.3 min"
+      },
+      "32": {
+        "log10_seconds": 4.320851865204943,
+        "seconds_estimate": 20933.98290617321,
+        "human_estimate": "5.8 hr"
+      },
+      "40": {
+        "log10_seconds": 6.6366212061262955,
+        "seconds_estimate": 4331329.328238173,
+        "human_estimate": "50.1 days"
+      },
+      "48": {
+        "log10_seconds": 8.95239054704765,
+        "seconds_estimate": 896170300.4029843,
+        "human_estimate": "2.84e+01 yr"
+      },
+      "64": {
+        "log10_seconds": 13.583929228890355,
+        "seconds_estimate": 38364472299609.14,
+        "human_estimate": "1.22e+06 yr"
+      }
+    }
+  }
+}

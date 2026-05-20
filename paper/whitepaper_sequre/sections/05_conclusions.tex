@@ -1,0 +1,115 @@
+\section{Conclusions}
+\label{sec:conclusions}
+
+This white paper quantifies, on a single laptop, two sharp statements
+about the entropy dependency of deployed cryptography:
+
+\begin{enumerate}
+\item \textbf{ECDSA is one entropy bug away from key compromise.} Six
+      bits of bias in the per-signature nonce --- a failure mode within
+      reach of real-world RNG faults --- recover the secp192r1 private
+      key from 80 signatures in 0.35~seconds. Certified quantum
+      randomness blocks the attack entirely across every repetition we
+      tried.
+\item \textbf{Post-quantum cryptography hides its entropy failures.}
+      A pseudo-random generator seeded with 64 bits strips 128 bits of
+      security from ML-KEM-768 and 192 bits from ML-DSA-87. None of the
+      statistical tests or machine-learning distinguishers we trained
+      can tell the broken source from the certified one. A fixed-seed
+      generator that produces \emph{the same keypair every time} passes
+      the same tests.
+\end{enumerate}
+
+The first result is in the spirit of Minerva, Brumley, and the Bitcoin
+wallet attacks of the last decade --- a reproduction, on laptop scale,
+of a mechanism the research community already understands. Its value
+here is calibration: we now have a number for how sharp the transition
+is and how completely a certified quantum source defends against it.
+
+The second result is new. It inverts the usual auditability story:
+classical crypto leaks defects into its public output, post-quantum
+crypto absorbs them. An auditor armed with the best coefficient-space
+tooling we could find cannot distinguish between a pipeline fed by
+SeQRNG and a pipeline that has been broken for months. The quiet
+consequence is that post-quantum deployments cannot be secured \emph{in
+the output layer}. Certification has to move upstream.
+
+\subsection*{The one-sentence summary}
+
+The central conclusion travels well in a single sentence:
+
+\begin{center}
+\textit{For post-quantum cryptography, certifying entropy quality at
+the output is provably insufficient; the certification has to live at
+the source.}
+\end{center}
+
+What the experiments prove is the \emph{necessity} of source-side
+certification. The choice among source-side mechanisms is a design
+decision: a well-audited classical hardware RNG meets the bar under a
+hardware-vendor trust assumption; a self-certifying quantum RNG
+(SeQRNG being one instance) meets the bar under a weaker trust
+assumption --- the validity of quantum mechanics --- with a per-sample
+Bell-test certificate that is verifiable from the data itself. The
+rest of the white paper presents both the evidence for the negative
+result (output-level certification fails) and the reasons to prefer
+device-independent certification where available.
+
+\subsection*{What we are not claiming}
+
+Three honest limits on the scope of this work:
+
+\begin{itemize}
+\item The Experiment A campaign runs on secp192r1 rather than
+      secp256k1, because the larger curve requires more compute than the
+      laptop in this study can provide within a reasonable campaign
+      budget. The attack generalizes to secp256k1; the reproduction is
+      scheduled for the academic follow-up on a server.
+\item \textbf{Experiment A is not a PRNG-vs-QRNG technology comparison.}
+      The biased arm simulates a specific failure mode (MSB leakage in
+      the nonce) by forcing bits, while drawing the rest from an AES-CTR
+      keystream. The QRNG arm is a positive control for the null case.
+      An honest, adequately-seeded classical PRNG with no forced bits
+      would yield the same 0\% attack success as the QRNG at every $N$
+      we tried. The operational advantage of certified quantum
+      randomness for ECDSA manifests in broader threat models (reseeding
+      failures, seed-enumeration) and in Experiment~B's post-quantum
+      regime, not in the ECDSA attack itself.
+\item The Experiment B detectors are the ones we designed: a random
+      forest on coefficient-level features plus standard statistical
+      tests. A sufficiently motivated adversary with white-box knowledge
+      of the PRNG could in principle train a better distinguisher, for
+      example one that uses timing or intermediate values from a side
+      channel. The null result is about \emph{what a legitimate auditor}
+      can observe, not about the information-theoretic limit.
+\end{itemize}
+
+Both limits are consistent with the headline argument: the easier
+detection paths available to a real-world defender do not work against
+entropy degradation in post-quantum key generation.
+
+\subsection*{What comes next}
+
+The follow-up research program has three lines:
+
+\begin{enumerate}
+\item \textbf{Scale Experiment A to secp256k1 on server-class compute}
+      with BKZ block sizes 25--30, to place a precise transition
+      boundary on the Bitcoin-relevant curve.
+\item \textbf{Extend the seed-enumeration demonstration} beyond the 32-bit
+      regime already demonstrated in Section~\ref{sec:whitepaper-enumeration}
+      (3.1~h on a laptop). A 40-bit seed (historically the bug size of
+      Debian 2008 and Android 2013) projects to roughly 33 days on the
+      same hardware; running that end-to-end closes the gap between
+      ``extrapolated from log-linear fit'' and ``fully demonstrated''
+      at the operationally interesting regime.
+\item \textbf{Extend to additional post-quantum standards} --- Falcon for
+      signatures, and HQC/BIKE for key establishment --- to check whether
+      the SHAKE-extractor argument generalizes or whether some schemes
+      retain a coefficient-level footprint.
+\end{enumerate}
+
+These will appear in the academic version of this work, currently in
+preparation for submission to a top-tier security venue. Readers
+interested in the raw data, the reproduction scripts, or a briefing
+for their security team can contact SeQure directly.

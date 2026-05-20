@@ -1,0 +1,117 @@
+\section{Methodology and Setup}
+\label{sec:method}
+
+Both experiments share a single instrumentation layer and run on the
+same hardware. This section describes the shared environment and the
+per-experiment campaign parameters.
+
+\subsection{Hardware and software}
+
+All campaigns run on a single laptop (Apple Silicon, 16 GB RAM, no GPU,
+macOS Darwin 25.3.0). Python 3.13 is used as the orchestration layer
+via a project-local \texttt{.venv}. The ECDSA lattice-reduction pipeline
+uses \texttt{fpylll 0.6.4} with \texttt{cysignals} 1.12.6. The post-
+quantum keygen pipeline uses \texttt{liboqs 0.15.0} and
+\texttt{oqs-python 0.14.0}, both compiled from source with the custom
+RNG callback enabled. Machine learning uses \texttt{scikit-learn 1.8.0}.
+
+\subsection{Entropy source harness}
+
+Every experimental cell is driven by an \texttt{EntropySource}
+abstract base class with a single method \texttt{read(n) -> bytes}. Six
+concrete implementations are used (Section~\ref{sec:threat}). The QRNG
+source reads from a 1 MB offline cache of bytes pre-fetched from the
+SeQRNG REST API; the cached bytes were validated to have Shannon entropy
+$7.99984$ per byte, chi-square p-value 0.82, and monobit fraction
+$0.49986$.
+
+For Experiment B, the source is bridged to liboqs via the
+\texttt{OQS\_randombytes\_custom\_algorithm} registration hook: a
+ctypes callback pulls bytes from the active source's \texttt{read}
+method. A Python context manager \texttt{use\_entropy(source)} installs
+and uninstalls the callback around each keygen batch, with a
+byte-consumption counter attached for reproducibility accounting. An
+opt-in \texttt{record\_bytes=True} flag additionally captures every
+chunk delivered to liboqs and is used by the SHAKE-layer sub-experiment
+in Section~\ref{sec:expb:shake}.
+
+\subsection{Experiment A campaign parameters}
+
+Experiment A runs 540 independent attack instances against secp192r1:
+
+\begin{itemize}
+\item \textbf{Biased arm}: $b \in \{2, 4, 6, 8\}$ MSB-fixed bits,
+      $N \in \{80, 100, 150, 200, 300, 500\}$ signatures, 20 independent
+      private keys per cell, for 480 runs.
+\item \textbf{QRNG control arm}: nonces from the SeQRNG cache,
+      $N \in \{200, 500, 1000\}$, 20 independent private keys per cell,
+      for 60 runs.
+\end{itemize}
+
+Each run generates a fresh private key, signs $N$ distinct messages,
+constructs the HNP embedding lattice (Section~\ref{sec:bg:hnp}), applies
+LLL, and scans the reduced basis for a vector matching the public key.
+If LLL fails, BKZ is escalated at block size 20. Per-run records
+include the seed used to derive the private key, the biased-nonce
+generator state, wall-clock time of each reduction phase, and the BKZ
+blocks attempted.
+
+Deterministic seeding derives each run's private-key seed from a tuple
+\texttt{(arm, bias, N, rep)} via SHA-256; the biased-nonce RNG is
+independently seeded from the same tuple. This makes the campaign
+bit-for-bit reproducible while maintaining independence across cells.
+
+\subsection{Experiment B campaign parameters}
+
+Experiment B generates 100{,}000 keypairs across ten cells: five entropy
+sources $\times$ two algorithms (ML-KEM-768, ML-DSA-87), with
+10{,}000 keypairs per cell. From each keypair we extract coefficient
+data directly from the deserialized secret key:
+
+\begin{itemize}
+\item \textbf{ML-KEM-768}: the secret key embeds $\text{d}k_\text{PKE}$
+      as 768 twelve-bit NTT coefficients in $\mathbb{Z}_q$ with $q =
+      3329$, giving 7680 per keypair and $7.68 \times 10^7$ samples per
+      source.
+\item \textbf{ML-DSA-87}: $(\mathbf{s}_1, \mathbf{s}_2)$ occupy 3840
+      coefficients encoded as 3-bit $\eta$-shifted integers in
+      $\{-2, \ldots, 2\}$, giving $3.84 \times 10^7$ samples per source.
+\end{itemize}
+
+The secret key material is discarded immediately after coefficient
+extraction; only the numeric coefficients and aggregated features
+persist to disk.
+
+\subsection{Feature extraction and distinguisher}
+
+For each keypair we compute:
+
+\begin{itemize}
+\item Five moments (mean, variance, skew, excess kurtosis, fifth moment).
+\item A coarse histogram (16 bins for ML-KEM, 5 bins for ML-DSA).
+\item Autocorrelation at lags $\{1, 2, 3, 5, 7, 10\}$.
+\end{itemize}
+
+This yields 26-dimensional feature vectors for ML-KEM and 15-dimensional
+for ML-DSA. The classifier is \texttt{RandomForestClassifier(n\_esti-
+mators=200, random\_state=0)}, trained on a 70/30 stratified train/test
+split of the 50{,}000 keypairs per algorithm. We report test-set
+accuracy, per-class accuracy, 5-fold cross-validation scores, and
+one-vs-rest ROC curves with AUC per source.
+
+\subsection{Statistical tests}
+
+Independently of the machine-learning distinguisher, we compute pooled
+chi-square goodness-of-fit p-values on the coefficient distribution per
+(algorithm, source) cell. The reference distribution is
+uniform[0, $q-1$] for ML-KEM-768 NTT coefficients and uniform
+$\{-\eta, \ldots, \eta\}$ for ML-DSA-87 symbols. For ML-KEM we bin the
+value range into 16 equal-width bins before the test.
+
+\subsection{Reproducibility}
+
+All campaign parameters are stored in \texttt{config/experiments.yaml};
+raw per-run JSONL records are stored in \texttt{results/experiment\_\{a,b\}/}
+along with aggregated CSV rollups. Full source, configuration, and the
+QRNG cache are available on request and will be released publicly on
+paper acceptance.

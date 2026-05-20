@@ -1,0 +1,128 @@
+\appendix
+\section{Technical Appendix}
+\label{sec:appendix}
+
+\subsection{Reproduction environment}
+
+\begin{itemize}
+\item \textbf{Hardware:} single laptop, Apple Silicon, 16~GB RAM, no GPU.
+\item \textbf{OS:} macOS (Darwin 25.3.0).
+\item \textbf{Python:} 3.13 via \texttt{.venv}.
+\item \textbf{Lattice library:} \texttt{fpylll 0.6.4} with \texttt{cysignals}.
+\item \textbf{PQC library:} \texttt{liboqs 0.15.0} + \texttt{oqs-python
+      0.14.0}, compiled from source with custom RNG callback enabled.
+\item \textbf{ML:} \texttt{scikit-learn 1.8.0}, RandomForest 200 trees.
+\item \textbf{QRNG:} SeQRNG REST API, 1 MB of entropy pre-fetched and
+      cached locally.
+\end{itemize}
+
+\subsection{Campaign volumes and wall-clock times}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Campaign} & \textbf{Runs} & \textbf{Volume} &
+\textbf{Wall time} \\
+\midrule
+Experiment A --- biased arm & 480  & 20 reps $\times$ 24 cells & $\approx$40~min \\
+Experiment A --- QRNG control & 60 & 20 reps $\times$ 3 cells & $\approx$10~min \\
+Experiment B --- keygen + analysis & 100{,}000 keypairs & 5 sources $\times$ 2 algos $\times$ 10k & 148.5~s \\
+Experiment B --- RF distinguisher training & 2 models & 35k train / 15k test & $<$60~s \\
+\bottomrule
+\end{tabular}
+\caption{Total campaign budget, all on a single laptop.}
+\end{table}
+
+\subsection{Full security-margin table}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Algorithm} & \textbf{Source} & \textbf{Nominal} &
+\textbf{Seed entropy} & \textbf{Effective} & \textbf{$\Delta$ bits} \\
+\midrule
+ML-KEM-768 & qrng              & 192 & 256.0 & 192 & 0 \\
+ML-KEM-768 & urandom           & 192 & 256.0 & 192 & 0 \\
+ML-KEM-768 & prng\_biased      & 192 & 254.2 & 192 & 0 \\
+ML-KEM-768 & prng\_short\_seed & 192 & 64.0  & 64  & \textbf{128} \\
+ML-KEM-768 & prng\_fixed       & 192 & 0.0   & 0   & \textbf{192} \\
+\midrule
+ML-DSA-87  & qrng              & 256 & 256.0 & 256 & 0 \\
+ML-DSA-87  & urandom           & 256 & 256.0 & 256 & 0 \\
+ML-DSA-87  & prng\_biased      & 256 & 254.2 & 254 & 1.8 \\
+ML-DSA-87  & prng\_short\_seed & 256 & 64.0  & 64  & \textbf{192} \\
+ML-DSA-87  & prng\_fixed       & 256 & 0.0   & 0   & \textbf{256} \\
+\bottomrule
+\end{tabular}
+\caption{Effective security per (algorithm, source). Seed entropy is the
+min-entropy of the seed material that reaches SHAKE; effective security
+is $\min(\text{nominal}, \text{seed entropy})$. None of these losses are
+visible in coefficient-space tests.}
+\end{table}
+
+\subsection{Key hyper-parameters}
+
+\begin{itemize}
+\item \textbf{Experiment A:}
+  \begin{itemize}
+    \item Curve: secp192r1
+    \item Bias levels: $b \in \{2, 4, 6, 8\}$
+    \item Signatures: $N \in \{80, 100, 150, 200, 300, 500\}$
+    \item Repetitions: 20 independent keys per (bias, $N$) cell
+    \item Lattice: Boneh-Venkatesan embedding, dim $N + 2$
+    \item Reduction: LLL, then BKZ with block size 20
+    \item Control arm: SeQRNG at $N \in \{200, 500, 1000\}$
+  \end{itemize}
+\item \textbf{Experiment B:}
+  \begin{itemize}
+    \item Algorithms: ML-KEM-768, ML-DSA-87 (liboqs 0.15.0)
+    \item Sources: qrng, urandom, prng\_short\_seed (64-bit),
+          prng\_biased (p(0)=0.55), prng\_fixed (seed=42)
+    \item Keypairs per cell: 10{,}000
+    \item Coefficient extraction: NTT coefficients (ML-KEM, 768 per key,
+          12-bit), $s_1 \| s_2$ symbols (ML-DSA, 3840 per key, 3-bit)
+    \item Features: 26 (ML-KEM) / 15 (ML-DSA); moments + histogram +
+          autocorr lags $\{1, 2, 3, 5, 7, 10\}$
+    \item Classifier: RandomForestClassifier, 200 trees, 70/30 stratified
+          split, 5-fold CV
+  \end{itemize}
+\end{itemize}
+
+\subsection{Selected references}
+
+\begin{itemize}
+\item Boneh, Venkatesan. \emph{Hardness of Computing the Most Significant
+      Bits of Secret Keys in Diffie-Hellman and Related Schemes.}
+      CRYPTO 1996.
+\item Nguyen, Shparlinski. \emph{The Insecurity of the Digital Signature
+      Algorithm with Partially Known Nonces.} J. Cryptology, 2002.
+\item Brumley, Tuveri. \emph{Remote Timing Attacks Are Still Practical.}
+      ESORICS 2011.
+\item Jancar, Sedlacek, Svenda, Sys. \emph{Minerva: The Curse of
+      ECDSA Nonces.} CHES 2020.
+\item Ryan. \emph{Return of the Hidden Number Problem.} CHES 2023.
+\item NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA).
+      August 2024.
+\item NIST SP 800-90A/B/C (Random Number Generation).
+\item Pironio \emph{et al.} \emph{Random numbers certified by Bell's
+      theorem.} Nature 2010.
+\end{itemize}
+
+\subsection{Contact and reproduction data}
+
+Raw campaign data, figure source, and reproduction scripts are
+available from SeQure on request. The repository layout mirrors the
+structure described in this paper:
+
+\begin{lstlisting}[basicstyle=\small\ttfamily]
+entropy-matters/
+  src/                   # experiment implementations
+  results/               # per-campaign JSON/CSV rollups
+  paper/                 # white paper, academic outline, figures
+  notebooks/             # three reproducibility notebooks
+  scripts/               # install + security-margin helpers
+\end{lstlisting}

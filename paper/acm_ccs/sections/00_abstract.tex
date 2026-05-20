@@ -1,0 +1,37 @@
+Modern cryptographic primitives are specified under the assumption of
+uniformly random input; deployed implementations obtain that input from
+algorithmic generators whose quality can degrade silently. We measure the
+empirical impact of such degradation on two families of deployed
+primitives, keeping our attacks strictly upstream of each algorithm's
+underlying hard problem: we do not attack ECDLP or MLWE. First, we replay
+the Boneh--Venkatesan Hidden Number Problem (HNP) attack against ECDSA
+on secp192r1 across 480 attack instances, varying the most-significant-
+bit nonce bias over $\{2,4,6,8\}$ bits and signature counts over
+$\{80, \ldots, 500\}$. Six bits of bias recover the private key in 100\%
+of trials from 80 signatures in under 0.5 seconds on a laptop using LLL
+alone; a 60-run control arm using a self-certifying quantum random
+number generator (QRNG) recovers no keys even at 1000 signatures. Second,
+we generate 100{,}000 ML-KEM-768 and ML-DSA-87 keypairs under five
+entropy regimes --- certified QRNG, OS \texttt{urandom}, a 64-bit-seed
+AES-CTR PRNG, a per-bit biased PRNG, and a fixed-seed PRNG --- and train
+a Random Forest distinguisher on coefficient features. The distinguisher
+achieves accuracy statistically indistinguishable from chance (0.2028
+and 0.2034 vs. chance 0.20; AUC $\in$ [0.499, 0.508] one-vs-rest), and
+pooled chi-square goodness-of-fit tests reveal no source-dependent
+signal. A parallel distinguisher sweep over seed sizes
+$\in \{16, \ldots, 128\}$ bits confirms AUC remains within $[0.48, 0.54]$
+throughout. We close the loop with an end-to-end seed-enumeration attack
+that recovers an ML-KEM-768 private key from its public key in 3.1~hours
+of wall-clock time on an 8-core laptop when the DRBG seed is 32 bits,
+with cost scaling at exactly the information-theoretic rate
+($\log_{10}(2)$ per bit, $R^2 = 0.9997$). The attack does not invert the
+lattice problem; it brute-forces the restricted seed space of the
+generator, demonstrating that the effective security of a PQC keypair
+is bounded above by $H_\infty(\text{seed})$ regardless of the algorithm's
+nominal level. The asymmetry between the two families is the central
+contribution: classical algebraic attacks surface entropy failures,
+lattice-based post-quantum primitives absorb them, leaving the
+information-theoretic upper bound $H_\infty(\text{seed})$ as the only
+remaining handle on security. We conclude that output-space auditing is
+structurally insufficient for post-quantum key generation and that
+entropy certification must live at the source.

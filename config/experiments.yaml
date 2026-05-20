@@ -1,0 +1,74 @@
+# Experiment Parameters Configuration
+
+experiment_a:
+  # ECDSA nonce bias attack
+  curves:
+    primary: "SECP256k1"      # Bitcoin curve — max relevance
+    validation: "SECP192r1"   # Smaller, faster for debugging
+  
+  bias_levels: [2, 4, 6, 8]  # MSB bits of nonce that are known/fixed
+  
+  signature_counts: [80, 100, 150, 200, 300, 500]
+  
+  repetitions: 20             # Per configuration, for statistical significance
+  
+  bkz_block_size: 20          # Start here, increase to 25-30 if needed
+  
+  message_size: 32            # Bytes, hashed with SHA-256
+  
+  # Control group
+  qrng_signature_counts: [200, 500, 1000]
+  qrng_repetitions: 20
+
+experiment_b:
+  # ML-KEM / ML-DSA entropy sensitivity
+  algorithms:
+    - name: "ML-KEM-768"
+      type: "kem"
+      expected_distribution: "cbd"   # Centered Binomial Distribution
+      eta: 2                          # CBD parameter for Kyber-768
+    - name: "ML-DSA-87"
+      type: "sig"
+      expected_distribution: "uniform"
+      eta: 2                          # Coefficient range [-eta, eta]
+  
+  keypairs_per_source: 10000
+  
+  entropy_sources:
+    - name: "qrng"
+      description: "SeQRNG certified quantum entropy"
+    - name: "urandom"
+      description: "Linux /dev/urandom"
+    - name: "prng_short_seed"
+      description: "AES-CTR with 64-bit seed"
+      seed_bits: 64
+    - name: "prng_biased"
+      description: "Bytes with non-uniform distribution P(0)=0.55"
+      bias: 0.55
+    - name: "prng_fixed"
+      description: "Fixed seed, no reseeding — worst case"
+      seed: 42
+  
+  statistical_tests:
+    chi_squared_alpha: 0.05
+    ks_alpha: 0.05
+    autocorrelation_max_lag: 10
+  
+  distinguisher:
+    classifier: "random_forest"
+    n_estimators: 100
+    train_split: 0.7
+    cv_folds: 5
+
+  # Phase 6.2: seed-size sweep for the distinguisher — expected null (AUC ≈ 0.5
+  # across all sizes), confirming the coefficient-space tests cannot see seed
+  # quality regardless of how small. Complements Phase 4's 5-source campaign.
+  seed_bits_sweep:
+    seed_bits: [16, 32, 48, 64, 80, 96, 128]
+    n_keypairs: 2000
+
+output:
+  results_dir: "results"
+  figures_dir: "paper/figures"
+  figure_dpi: 300
+  figure_format: "pdf"

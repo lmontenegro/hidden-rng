@@ -1,0 +1,96 @@
+\section*{Executive Summary}
+\addcontentsline{toc}{section}{Executive Summary}
+
+Every cryptographic operation your organization runs --- every TLS handshake,
+every signed software update, every generated key --- depends on a source of
+randomness. Every security proof for a modern algorithm begins with
+``\emph{assume the key was generated from a high-entropy source}''. When
+that assumption fails, the algorithm's own mathematical hardness is still
+intact --- but it no longer \emph{applies} to the keys you actually
+generated, because those keys came from a small, enumerable space. This
+white paper puts empirical numbers on what that gap costs, for two
+primitives your infrastructure already runs or is about to run:
+\textbf{ECDSA} (used everywhere from Bitcoin to TLS) and the
+\textbf{NIST-standardized post-quantum algorithms ML-KEM-768 and ML-DSA-87},
+scheduled to replace RSA and ECC over the next five years.
+
+\begin{keyfinding}
+\begin{itemize}
+\item \textbf{ECDSA:} A model of an RNG failure that leaks the top
+      \textbf{6 bits} of every nonce --- a regime well within the reach
+      of real-world entropy bugs --- lets a laboratory attack on
+      secp192r1 recover the private key from \textbf{80 signatures in
+      under half a second} on a laptop. Full-width nonces drawn from
+      the certified SeQRNG source fail the attack in \textbf{60 out of
+      60 independent trials}. This baseline is what any adequately-
+      sourced RNG would match when no MSB leakage is present; the
+      experiment measures the cost of MSB leakage, not PRNG vs QRNG in
+      isolation.
+\item \textbf{Post-quantum (ML-KEM-768 / ML-DSA-87):} A PRNG seeded with
+      only 64 bits of entropy restricts the reachable keypair space to
+      $2^{64}$, cutting the effective security margin from 192 to 64 bits
+      for ML-KEM-768 and from 256 to 64 bits for ML-DSA-87 --- \emph{not}
+      by weakening the underlying lattice math, but because the generator
+      can only produce $2^{64}$ distinct keys in the first place. We
+      demonstrate the corresponding attack end-to-end in
+      Section~\ref{sec:whitepaper-enumeration}: a laptop recovers an
+      ML-KEM-768 secret key from its public key in 3.1 hours when the
+      seed is 32 bits, by enumerating the seed space and re-running the
+      generator --- no attack on the lattice problem required.
+      Meanwhile, a machine-learning distinguisher trained on 100{,}000
+      generated keys \textbf{cannot detect the degradation} in the keys
+      themselves (AUC $\in$ [0.499, 0.508]; chance = 0.5); chi-square
+      goodness-of-fit tests also return no signal.
+\end{itemize}
+\end{keyfinding}
+
+The second result is the more strategic one. A clarification, because the
+question is a natural one: we are \emph{not} breaking the post-quantum
+algorithms. ML-KEM-768's resistance to quantum attacks on its underlying
+lattice problem (MLWE) is a property of the mathematics and is preserved
+intact throughout our experiments. What our attack exploits is upstream
+of the mathematics: the keypair-generation function is deterministic
+given a seed, and when the seed is drawn from a small space, an attacker
+recovers the key by re-running the function over all possible seeds
+rather than by attacking the lattice. The algorithm's security proof
+assumes a high-entropy seed; our experiments show exactly what happens
+when that assumption is violated.
+
+In classical ECDSA, entropy failures eventually surface as broken keys
+on public ledgers --- painful, but at least detectable post hoc. In
+post-quantum key generation, the internal cryptographic mixing (SHAKE
+plus rejection sampling) acts as a statistical bleach: the output keys
+look perfectly uniform \emph{even when the input entropy is
+catastrophic}. An auditor reviewing only the generated keys will see
+nothing wrong. The vulnerability remains dormant until an attacker
+with knowledge of the seed space --- a disgruntled employee, a
+compromised supply chain, a reverse-engineered firmware --- walks
+right through it.
+
+\begin{cisobox}
+\textbf{What this means for your organization.}
+\begin{enumerate}
+\item Entropy quality cannot be audited by inspecting cryptographic output
+      for post-quantum algorithms. The certification must happen
+      \textbf{at the source of randomness}, not downstream.
+\item Procurement and compliance language that says ``uses NIST-approved
+      PRNG'' is not sufficient for PQC deployments. A short-seeded or
+      poorly-reseeded PRNG passes every standard statistical test yet
+      loses up to 100\% of the algorithm's claimed security margin.
+\item Source-level certification can come in several forms: classical
+      hardware RNGs certified by design-level audit (e.g.\ NIST
+      SP~800-90B), or self-certifying quantum RNGs that attach a
+      per-sample Bell-test certificate verifiable from the data itself.
+      The experiments in this paper establish the \emph{necessity} of
+      source-side certification; the choice among source-side
+      mechanisms is a procurement decision whose trade-offs (trust in
+      hardware vendor vs.\ trust in quantum mechanics) are outside
+      the experimental scope.
+\end{enumerate}
+\end{cisobox}
+
+This document is organized so that a CISO can read Sections~1 and~\ref{sec:implications}
+and extract every actionable conclusion; architects and cryptography
+engineers will find reproducible experimental detail in Sections~\ref{sec:expa}
+and~\ref{sec:expb} and the technical appendix. All data, code, and
+reproduction scripts are available on request.

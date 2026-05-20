@@ -1,0 +1,113 @@
+\section{Security Margin Translation}
+\label{sec:margin}
+
+We translate the empirical results into effective security bits using
+two models, one per experiment.
+
+\subsection{Experiment A: ECDSA}
+
+secp192r1 has classical security level $96 = \lfloor \log_2 n \rfloor / 2$
+bits. For $b$-bit MSB nonce bias and $N$ signatures, the total
+information leaked is $b \cdot N$ bits; the HNP becomes information-
+theoretically solvable once $b \cdot N \geq \log_2 n = 192$, and the
+lattice reduction surfaces the private key whenever the lattice gap is
+adequate for the chosen reduction algorithm. Empirically, we treat a
+configuration as ``broken'' when the recovery rate is $\geq 50\%$ across
+20 independent repetitions. Under this criterion,
+
+\begin{itemize}
+\item $b = 6, N = 80$: leaked = 480 bits; effective security = 0 bits
+      (full break in 100\% of trials).
+\item $b = 4, N = 300$: leaked = 1200 bits; effective security = 0 bits
+      (60\% success).
+\item $b = 2, N = 500$: leaked = 1000 bits; effective security = 96
+      bits within the BKZ-20 budget (0\% success).
+\item QRNG, any $N$: effective security = 96 bits (0\% success).
+\end{itemize}
+
+The transition band is narrow: a shift from 4 to 6 bits of bias at
+$N = 80$ moves the effective security from 96 to 0 bits.
+
+\subsection{Experiment B: ML-KEM and ML-DSA}
+
+Because coefficient-space tests do not detect source-specific
+degradation, the residual attack vector is seed-space enumeration. If
+the attacker can enumerate all seeds reachable under the generator in
+use, they reconstruct every keypair that generator has ever produced.
+The effective security is therefore
+\[
+  S_\text{eff} = \min(S_\text{nominal},\, H_\infty(\text{seed})),
+\]
+and we verify this bound empirically by running the enumeration attack
+at $\text{seed\_bits} \in \{20, 22, 24, 28\}$ and extrapolating
+(Section~\ref{sec:expb-enumeration}). The measured log-linear cost
+fit, slope $0.300$ with 95\% CI $[0.280, 0.305]$, matches the
+information-theoretic prediction of $\log_{10}(2) \approx 0.301$:
+every bit of seed entropy doubles the attack cost exactly as the
+bound demands.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{llrrr}
+\toprule
+Algorithm & Source & Nominal & $H_\infty(\text{seed})$ & $S_\text{eff}$ \\
+\midrule
+ML-KEM-768 & qrng               & 192 & 256.0 & 192 \\
+ML-KEM-768 & urandom            & 192 & 256.0 & 192 \\
+ML-KEM-768 & prng\_biased       & 192 & 254.2 & 192 \\
+ML-KEM-768 & prng\_short\_seed  & 192 &  64.0 &  \textbf{64} \\
+ML-KEM-768 & prng\_fixed        & 192 &   0.0 &   \textbf{0} \\
+\midrule
+ML-DSA-87  & qrng               & 256 & 256.0 & 256 \\
+ML-DSA-87  & urandom            & 256 & 256.0 & 256 \\
+ML-DSA-87  & prng\_biased       & 256 & 254.2 & 254 \\
+ML-DSA-87  & prng\_short\_seed  & 256 &  64.0 &  \textbf{64} \\
+ML-DSA-87  & prng\_fixed        & 256 &   0.0 &   \textbf{0} \\
+\bottomrule
+\end{tabular}
+\caption{Effective security in bits. The biased source retains most of
+its security because an AES-CTR-style DRBG with a 256-bit state absorbs
+per-bit bias with min-entropy $256 \cdot H_2(0.55) \approx 254.2$ bits.
+Short-seed and fixed-seed sources are catastrophic; coefficient-space
+tests do not flag them.}
+\label{tab:margin}
+\end{table}
+
+Table~\ref{tab:margin} enumerates the translation. Two conclusions
+follow:
+
+\paragraph{The biased-bit null result is principled.}
+The per-bit $p(0) = 0.55$ source has Shannon entropy $\approx 0.9928$
+bits per bit, so a 256-bit seed carries $\approx 254.2$ bits of min-
+entropy. This is above the threshold at which the SHAKE extractor
+argument applies, and so the output is statistically indistinguishable
+from uniform. The null result for this source in Experiment B is the
+empirical confirmation.
+
+\paragraph{The short-seed regime is where output tests fail most
+visibly.}
+\texttt{prng\_short\_seed} reduces the reachable keypair set to
+$2^{64}$, independent of the nominal algorithm level. Yet it remains
+undetectable by the output-space tests we apply. The gap between
+$S_\text{eff} = 64$ and the best-case output-space detection (AUC
+$\leq 0.508$) is the operational vulnerability we argue for in
+Section~\ref{sec:discussion}.
+
+\paragraph{The post-quantum dimension: Grover.}
+The above cost estimates are classical. Grover's
+algorithm~\cite{grover1996} reduces unstructured search from
+$O(N)$ to $O(\sqrt{N})$, so a quantum attacker targeting a
+$\text{seed\_bits}$-sized space pays $O(2^{\text{seed\_bits}/2})$
+oracle invocations. The table collapses by a factor of two in the
+exponent: a 64-bit seed costs $2^{32}$ Grover queries, a 128-bit seed
+costs $2^{64}$. NIST's PQC security-strength categories are defined
+against precisely this quantum adversary: Level~1 requires
+$\geq 2^{64}$ Grover queries to match AES-128, Level~3 requires
+$\geq 2^{96}$ for AES-192, and Level~5 requires $\geq 2^{128}$ for
+AES-256~\cite{nistcall2016}. A 64-bit DRBG seed feeding ML-KEM-768
+(claimed Category~3, 192 bits) or ML-DSA-87 (claimed Category~5, 256
+bits) collapses to effective Category~0 --- below any NIST PQC floor.
+The coefficient-space auditor cannot tell the difference; only an
+adversarial re-run of the generator, or entropy-source certification
+upstream, surfaces the defect.

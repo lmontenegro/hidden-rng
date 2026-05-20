@@ -1,0 +1,163 @@
+\section{Experiment A --- ECDSA Nonce Bias}
+\label{sec:expa}
+
+\subsection{The attack model in one paragraph}
+
+ECDSA produces each signature $(r, s)$ from a freshly drawn random nonce
+$k$. The signing equation is $s = k^{-1}(h + x r) \bmod n$, where $x$ is
+the private key and $h$ is the hashed message. If an attacker learns
+partial information about $k$ --- for instance, that its top $b$ bits are
+zero --- every signature leaks $b$ bits about $x$. The mathematical
+formalism is the Hidden Number Problem (HNP), and it is solved by a
+lattice-reduction attack first published by Boneh and Venkatesan in 1996
+and refined many times since. Practical exploits have hit real currency
+wallets, hardware tokens, and smart cards (Minerva 2019, Brumley et al.,
+Ryan 2023).
+
+\subsection{Campaign design}
+
+\begin{itemize}
+\item \textbf{Curve:} secp192r1 (192-bit order, 96-bit classical security
+      level). This is the laptop-tractable sibling of secp256k1; we
+      discuss scaling to secp256k1 in the appendix.
+\item \textbf{Bias levels:} $b \in \{2, 4, 6, 8\}$ bits fixed to zero
+      in the most-significant positions of every nonce. The remaining
+      $192 - b$ bits are drawn from an AES-CTR keystream seeded with
+      256 bits of per-run entropy.
+\item \textbf{Signature counts:} $N \in \{80, 100, 150, 200, 300, 500\}$.
+\item \textbf{Repetitions:} 20 fresh private keys per configuration for
+      statistical weight.
+\item \textbf{Control arm:} full-width nonces drawn from the SeQRNG
+      certified quantum source at $N \in \{200, 500, 1000\}$, 20
+      repetitions each. This is a positive control, not a technology
+      comparison --- see the scope note below.
+\item \textbf{Attack budget:} LLL followed by BKZ at block size 20. Larger
+      BKZ blocks would improve the low-bias results at more compute cost.
+\end{itemize}
+
+Total campaign: 540 independent attack attempts, run on a single laptop
+without GPU.
+
+\begin{cisobox}
+\textbf{Scope of the comparison.}
+Only the biased arm's forced-MSB bits leak information to the attack;
+the underlying AES-CTR keystream is, by itself, indistinguishable from
+uniform. The QRNG arm plays the role of a positive control that
+establishes the attack's baseline failure rate when no MSB bits leak.
+An honest AES-CTR source with no forced bits would give the same 0\%
+attack success as the QRNG. Experiment A therefore measures how sharply
+ECDSA breaks as a function of MSB information leakage, not a direct
+PRNG-vs-QRNG technology comparison; the latter manifests in
+Experiment B, where the entropy source is consumed whole and the
+surviving attack vector is seed predictability rather than nonce bias.
+\end{cisobox}
+
+\subsection{Results}
+
+Figure~\ref{fig:expa-heatmap} shows the success rate over the full
+parameter space. Two regimes dominate:
+
+\begin{itemize}
+\item \textbf{Bias $\geq 6$ bits:} the attack succeeds in 100\% of
+      repetitions at every signature count, using LLL only (BKZ is not
+      even invoked). Median wall time for a full key recovery is
+      0.35~seconds at $N = 80$ and rises to 12.6~seconds at $N = 500$.
+\item \textbf{Bias $= 4$ bits:} the attack becomes probabilistic. At
+      $N = 300$ it reaches 60\% success with the BKZ-20 cap. More
+      aggressive BKZ (block 25 or 30) would push this higher at a
+      disproportionate compute cost.
+\item \textbf{Bias $= 2$ bits:} 0\% success within the BKZ-20 budget. The
+      attack is not impossible here; it simply requires a larger server.
+\item \textbf{QRNG control:} 0\% success in 60/60 attempts, even at
+      $N = 1000$. The 96-bit security margin is preserved.
+\end{itemize}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\textwidth]{exp_a_heatmap.pdf}
+\caption{Key recovery rate over bias $\times$ signature count (biased
+arm, secp192r1, 20 reps per cell, BKZ block 20). Green = safe, red =
+broken.}
+\label{fig:expa-heatmap}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\textwidth]{exp_a_qrng_vs_biased.pdf}
+\caption{Best-case recovery rate per bias level vs SeQRNG control. The
+SeQRNG arm remains at 0\% even with 1000 signatures.}
+\label{fig:expa-qrng}
+\end{figure}
+
+\begin{keyfinding}
+\textbf{6 bits of nonce bias are sufficient to fully break secp192r1
+with 80 signatures on a laptop in under half a second.} The same attack
+against quantum-sourced nonces fails 60 times out of 60 at signature
+counts up to 1000.
+\end{keyfinding}
+
+\subsection{Security margin translation}
+
+secp192r1 provides a nominal 96 bits of classical security (half of
+$\log_2 n$). With $b$-bit MSB bias and $N$ signatures, the total
+information leaked to the attacker is $b \cdot N$ bits. The HNP becomes
+information-theoretically solvable once $b \cdot N \geq 192$. Table~1
+translates the empirical campaign into effective security bits.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{rrrrr}
+\toprule
+\textbf{Bias (bits)} & \textbf{Signatures} & \textbf{Success rate} &
+\textbf{Leaked bits ($b \cdot N$)} & \textbf{Effective security (bits)} \\
+\midrule
+2    & 500  & 0\%   & 1000 & 96 \\
+4    & 300  & 60\%  & 1200 & 0  \\
+4    & 500  & 35\%  & 2000 & 96 \\
+6    & 80   & 100\% & 480  & 0  \\
+6    & 500  & 100\% & 3000 & 0  \\
+8    & 80   & 100\% & 640  & 0  \\
+QRNG & 1000 & 0\%   & n/a  & 96 \\
+\bottomrule
+\end{tabular}
+\caption{Effective security of secp192r1 under MSB nonce bias. The drop
+from 96 to 0 bits represents a full break --- the attacker recovers the
+private key with laptop-scale compute.}
+\end{table}
+
+\begin{techbox}
+\textbf{How the attack works, in one paragraph.}
+Each signature yields an equation of the form
+$k \equiv t x + u \pmod{n}$, where $t$ and $u$ are computed from $r$,
+$s$, and $h$. If $b$ MSBs of $k$ are known, the equation becomes
+$k' \equiv tx + u' \pmod{n}$ with $|k'| < n / 2^b$. Stacking $m$ such
+equations and writing them as rows of a lattice produces a point close
+to $(k_1, \dots, k_m, x)$ when the lattice is short-vector-reduced. LLL
+(polynomial time) handles the large-bias case; BKZ (exponential in block
+size, polynomial in lattice dim) handles the small-bias case. The
+implementation used is \texttt{fpylll 0.6.4} with lattice dimensions
+$\leq 500$. Full code is in \texttt{src/experiment\_a/hnp\_attack.py}.
+\end{techbox}
+
+\subsection{What this means for deployed ECDSA}
+
+ECDSA is deployed in TLS, SSH, blockchain wallets, hardware security
+modules, firmware signing, and vehicle-to-everything communication. Real
+incidents have involved \emph{single} nonce reuse (PS3 in 2010, Bitcoin
+wallet attacks) or bias from buggy PRNGs (Debian OpenSSL 2008, Android
+Bitcoin wallets 2013, Minerva 2019). This experiment reproduces the
+mechanism in a controlled campaign and measures its sharpness: entropy
+bugs do not need to be pathological to wreck ECDSA. A $2^{-8} = 0.4\%$
+bias in the most significant byte of the nonce is enough.
+
+The practical mitigations --- deterministic nonces per RFC 6979, secure
+hardware entropy sources --- are well-known. The novel observation from
+this campaign is how sharply the transition happens: over two bits of
+MSB bias the recovery rate jumps from 10\% to 100\% at $N = 80$ signatures.
+The QRNG arm confirms the baseline: when the nonce has no MSB leakage,
+the attack does not succeed at any $N$ we tried. That baseline would
+also hold under an adequately-seeded classical PRNG; the QRNG's
+operational advantage for ECDSA manifests in threat models that include
+reseeding failures or seed-enumeration attacks, which Experiment~B
+explores for post-quantum keygen.

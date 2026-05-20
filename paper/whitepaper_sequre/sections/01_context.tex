@@ -1,0 +1,98 @@
+\section{Why Entropy Is a Load-Bearing Assumption}
+\label{sec:context}
+
+\subsection{The invisible dependency}
+
+Modern cryptographic algorithms are specified as if the implementation has
+access to a perfect source of independent, uniformly distributed random
+bits. Every published security proof, every NIST certification, every
+compliance framework builds on that assumption. The assumption is rarely
+stated in business terms because, to cryptographers, it is axiomatic.
+
+In practice the assumption is delivered by software: an operating-system
+RNG (\texttt{/dev/urandom}, \texttt{BCryptGenRandom}, \texttt{getrandom})
+that in turn pulls entropy from whatever physical sources the platform can
+find --- keyboard jitter, disk seek times, hardware instructions like
+\texttt{RDRAND}, sometimes a TPM. These sources are not auditable by the
+application that consumes them, and their failures are quiet. A stuck
+hardware source, a virtualized machine that replays an initial random
+pool, a firmware update that re-seeds from a constant --- each of these has
+caused real-world key recovery incidents, and each is invisible to a
+consumer of the RNG output.
+
+\subsection{Why a small entropy defect turns into a large security loss}
+
+The intuition that ``almost random is almost as good'' is wrong. The
+mathematics of modern cryptography \emph{amplify} small defects. Two
+examples ground the scale:
+
+\begin{itemize}
+\item An ECDSA signature with a nonce whose top 6 bits are predictable
+      leaks 6 bits of information about the private key per signature.
+      After 80 signatures the attacker has leaked $6 \times 80 = 480$ bits
+      --- more than twice the 192 bits needed to pin down the key on
+      secp192r1.
+\item A pseudo-random generator seeded with 64 bits has at most $2^{64}$
+      distinct output streams. The algorithm it feeds cannot produce more
+      variety than its seed allows, regardless of how many bytes it draws.
+      For ML-KEM-768, which targets a 192-bit security level, this reduces
+      the effective key space by a factor of $2^{128}$.
+\end{itemize}
+
+Neither of these failures would be flagged by a monobit test, a chi-square
+test on the generator output, or a certification that reads ``uses
+AES-CTR-based DRBG''. The first example is caught only when someone
+explicitly looks at nonce distributions. The second --- the central result
+of this paper --- is caught by \emph{nothing we tried}.
+
+\subsection{Two algorithm families, two failure modes}
+
+The algorithms analyzed in this paper fail differently under degraded
+entropy:
+
+\begin{tabularx}{\textwidth}{@{}lXX@{}}
+\toprule
+& \textbf{ECDSA (classical)} & \textbf{ML-KEM / ML-DSA (post-quantum)} \\
+\midrule
+What gets used? & One fresh nonce per signature & One seed per key generation \\
+Where does the defect leak? & Directly into the signature: $s = k^{-1}(h + xr) \bmod n$ & Absorbed by SHAKE, then fed to a sampler \\
+Post-defect footprint in the output? & \textbf{Yes} --- lattice attacks extract the key & \textbf{No} --- output is indistinguishable from uniform \\
+Auditability from outside? & Yes, given enough signatures & No \\
+What does the attack target? & Information leaked by the signature (HNP) --- the underlying ECDLP is untouched & The small seed space of the generator --- the underlying MLWE/lattice problem is untouched \\
+\bottomrule
+\end{tabularx}
+
+This asymmetry is the strategic payload of the paper. In both families
+the \emph{mathematical} hardness assumption of the algorithm
+(ECDLP for ECDSA, MLWE for ML-KEM/ML-DSA) is preserved; in both
+families the defect lives upstream, in how the entropy fed into the
+algorithm was produced. What differs is the auditing surface. The
+classical failure is \emph{loud}: when ECDSA nonces are biased, keys
+on public ledgers eventually get stolen, someone publishes a
+post-mortem, and the industry patches. The post-quantum failure is
+\emph{silent}: the output looks right until the attacker shows up
+with a seed-enumeration attack that re-runs the generator rather
+than attacking the lattice.
+
+\begin{cisobox}
+\textbf{Procurement implication.} Compliance language of the form
+``system uses a NIST-approved DRBG seeded from \texttt{/dev/urandom}''
+tells you that the DRBG algorithm is well-designed. It tells you
+\emph{nothing} about the entropy quality upstream of the seed. For
+classical primitives the gap is recoverable; for post-quantum primitives
+it is not.
+\end{cisobox}
+
+\subsection{What self-certifying quantum randomness adds}
+
+A Quantum Random Number Generator (QRNG) based on a Bell-test physical
+experiment --- such as the SeQRNG product line --- produces a per-output
+cryptographic proof that the bits come from a genuinely random quantum
+event, not from a deterministic adversary impersonating a quantum source.
+This moves the certification from the \emph{algorithm} to the \emph{physical
+source of entropy}, which is exactly the layer that the post-quantum
+experiment in this paper shows cannot be audited any other way.
+
+The rest of this document walks through the two experiments in enough
+detail for a security architect to reproduce the results, and closes with
+concrete recommendations for CISOs and engineers.

@@ -1,0 +1,46 @@
+\contentsline {section}{\numberline {1}Thesis and Motivation}{3}{section.1}%
+\contentsline {section}{\numberline {2}Scope and Non-Goals}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}In Scope}{3}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Not in Scope}{4}{subsection.2.2}%
+\contentsline {section}{\numberline {3}Algorithm Coverage}{4}{section.3}%
+\contentsline {section}{\numberline {4}Entropy Failure Taxonomy}{5}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Entropy Corpus Pre-Generation}{5}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Randomness Test Batteries (External, Research Team)}{6}{subsection.4.2}%
+\contentsline {section}{\numberline {5}Detection Methods}{6}{section.5}%
+\contentsline {subsection}{\numberline {5.1}D1 --- Per-Key Coefficient / Field Statistics}{7}{subsection.5.1}%
+\contentsline {subsection}{\numberline {5.2}D2 --- Cross-Key Population Analysis}{7}{subsection.5.2}%
+\contentsline {subsection}{\numberline {5.3}D3 --- Per-Operation Leakage (Signatures Only)}{7}{subsection.5.3}%
+\contentsline {subsection}{\numberline {5.4}D4 --- Machine Learning Distinguisher}{7}{subsection.5.4}%
+\contentsline {subsection}{\numberline {5.5}D5 --- Seed Enumeration Attack}{7}{subsection.5.5}%
+\contentsline {section}{\numberline {6}Experimental Design}{7}{section.6}%
+\contentsline {subsection}{\numberline {6.1}Sample Sizes}{7}{subsection.6.1}%
+\contentsline {subsection}{\numberline {6.2}Algorithm Parameters}{8}{subsection.6.2}%
+\contentsline {subsection}{\numberline {6.3}Implementation Stack}{8}{subsection.6.3}%
+\contentsline {subsection}{\numberline {6.4}Compute Requirements}{8}{subsection.6.4}%
+\contentsline {section}{\numberline {7}Expected Results and Narrative Structure}{9}{section.7}%
+\contentsline {section}{\numberline {8}Central Claim}{9}{section.8}%
+\contentsline {section}{\numberline {9}What to Discard from the Existing White Paper}{10}{section.9}%
+\contentsline {section}{\numberline {10}What to Keep from the Existing White Paper}{10}{section.10}%
+\contentsline {section}{\numberline {11}Target Venues}{10}{section.11}%
+\contentsline {section}{\numberline {12}Open Questions Before Starting}{10}{section.12}%
+\contentsline {section}{\numberline {13}Claude Code Implementation Instructions}{11}{section.13}%
+\contentsline {subsection}{\numberline {13.1}Project Structure}{11}{subsection.13.1}%
+\contentsline {subsection}{\numberline {13.2}Module 0: Entropy Sources (\texttt {src/entropy/sources.py})}{12}{subsection.13.2}%
+\contentsline {subsection}{\numberline {13.3}Module 0b: Entropy Corpus Generation (\texttt {src/entropy/generate\_corpus.py})}{12}{subsection.13.3}%
+\contentsline {subsection}{\numberline {13.4}Module 1: NIST SP 800-22 Testing (\texttt {src/entropy/nist\_test.py})}{13}{subsection.13.4}%
+\contentsline {subsection}{\numberline {13.5}Module 2: RSA Key Generation (\texttt {src/classical/rsa\_keygen.py})}{14}{subsection.13.5}%
+\contentsline {subsection}{\numberline {13.6}Module 3: ECDSA Key Generation and Signatures (\texttt {src/classical/ecdsa\_keygen.py})}{14}{subsection.13.6}%
+\contentsline {subsection}{\numberline {13.7}Module 4: Static ECDH Key Generation (\texttt {src/classical/ecdh\_keygen.py})}{14}{subsection.13.7}%
+\contentsline {subsection}{\numberline {13.8}Module 5: DSA Key Generation and Signatures (\texttt {src/classical/dsa\_keygen.py})}{15}{subsection.13.8}%
+\contentsline {subsection}{\numberline {13.9}Module 6: PQC Key Generation (\texttt {src/pqc/pqc\_keygen.py})}{15}{subsection.13.9}%
+\contentsline {subsection}{\numberline {13.10}Module 7: Per-Key Statistics --- D1 (\texttt {src/detection/per\_key\_stats.py})}{15}{subsection.13.10}%
+\contentsline {subsection}{\numberline {13.11}Module 8: Cross-Key Population Analysis --- D2 (\texttt {src/detection/cross\_key.py})}{15}{subsection.13.11}%
+\contentsline {subsubsection}{\numberline {13.11.1}RSA GCD Attack}{15}{subsubsection.13.11.1}%
+\contentsline {subsubsection}{\numberline {13.11.2}ECC / PQC Population Distance}{16}{subsubsection.13.11.2}%
+\contentsline {subsection}{\numberline {13.12}Module 9: HNP Lattice Attack --- D3 (\texttt {src/attacks/hnp\_attack.py})}{16}{subsection.13.12}%
+\contentsline {subsection}{\numberline {13.13}Module 10: RSA and PQC Seed Enumeration --- D5 (\texttt {src/attacks/seed\_enum.py})}{17}{subsection.13.13}%
+\contentsline {subsection}{\numberline {13.14}Module 11: Machine Learning Distinguisher --- D4 (\texttt {src/detection/ml\_classifier.py})}{17}{subsection.13.14}%
+\contentsline {subsection}{\numberline {13.15}Module 12: Results Aggregation and Figure Generation}{18}{subsection.13.15}%
+\contentsline {subsection}{\numberline {13.16}Module 13: Campaign Runner (\texttt {scripts/run\_all.sh})}{18}{subsection.13.16}%
+\contentsline {subsection}{\numberline {13.17}Dependency Installation (\texttt {scripts/install.sh})}{19}{subsection.13.17}%
+\contentsline {section}{\numberline {14}Success Criteria}{19}{section.14}%

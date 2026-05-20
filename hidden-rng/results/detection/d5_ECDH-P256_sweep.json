@@ -1,0 +1,221 @@
+{
+  "algorithm": "ECDH-P256",
+  "cells": [
+    {
+      "algorithm": "ECDH-P256",
+      "seed_bits": 12,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 0.1326,
+      "wall_seconds_stdev": 0.09283167562852672,
+      "keys_per_second_mean": 7191.933333333333,
+      "trials": [
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 12,
+          "search_space": 4096,
+          "victim_seed": 1616,
+          "recovered_seed": 1616,
+          "recovered": true,
+          "n_candidates_tried": 1617,
+          "wall_seconds": 0.224,
+          "keys_per_second": 7218.7
+        },
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 12,
+          "search_space": 4096,
+          "victim_seed": 973,
+          "recovered_seed": 973,
+          "recovered": true,
+          "n_candidates_tried": 974,
+          "wall_seconds": 0.1354,
+          "keys_per_second": 7193.4
+        },
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 12,
+          "search_space": 4096,
+          "victim_seed": 274,
+          "recovered_seed": 274,
+          "recovered": true,
+          "n_candidates_tried": 275,
+          "wall_seconds": 0.0384,
+          "keys_per_second": 7163.7
+        }
+      ]
+    },
+    {
+      "algorithm": "ECDH-P256",
+      "seed_bits": 14,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 1.4645333333333335,
+      "wall_seconds_stdev": 0.14810281338763737,
+      "keys_per_second_mean": 7219.166666666667,
+      "trials": [
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 14,
+          "search_space": 16384,
+          "victim_seed": 9412,
+          "recovered_seed": 9412,
+          "recovered": true,
+          "n_candidates_tried": 9413,
+          "wall_seconds": 1.3142,
+          "keys_per_second": 7162.7
+        },
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 14,
+          "search_space": 16384,
+          "victim_seed": 11647,
+          "recovered_seed": 11647,
+          "recovered": true,
+          "n_candidates_tried": 11648,
+          "wall_seconds": 1.6103,
+          "keys_per_second": 7233.2
+        },
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 14,
+          "search_space": 16384,
+          "victim_seed": 10667,
+          "recovered_seed": 10667,
+          "recovered": true,
+          "n_candidates_tried": 10668,
+          "wall_seconds": 1.4691,
+          "keys_per_second": 7261.6
+        }
+      ]
+    },
+    {
+      "algorithm": "ECDH-P256",
+      "seed_bits": 16,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 6.583266666666667,
+      "wall_seconds_stdev": 2.365074908609309,
+      "keys_per_second_mean": 7184.866666666667,
+      "trials": [
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 16,
+          "search_space": 65536,
+          "victim_seed": 30933,
+          "recovered_seed": 30933,
+          "recovered": true,
+          "n_candidates_tried": 30934,
+          "wall_seconds": 4.2933,
+          "keys_per_second": 7205.2
+        },
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 16,
+          "search_space": 65536,
+          "victim_seed": 64716,
+          "recovered_seed": 64716,
+          "recovered": true,
+          "n_candidates_tried": 64717,
+          "wall_seconds": 9.0169,
+          "keys_per_second": 7177.3
+        },
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 16,
+          "search_space": 65536,
+          "victim_seed": 46185,
+          "recovered_seed": 46185,
+          "recovered": true,
+          "n_candidates_tried": 46186,
+          "wall_seconds": 6.4396,
+          "keys_per_second": 7172.1
+        }
+      ]
+    },
+    {
+      "algorithm": "ECDH-P256",
+      "seed_bits": 18,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 27.366766666666667,
+      "wall_seconds_stdev": 6.713718160850463,
+      "keys_per_second_mean": 7145.233333333334,
+      "trials": [
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 18,
+          "search_space": 262144,
+          "victim_seed": 226855,
+          "recovered_seed": 226855,
+          "recovered": true,
+          "n_candidates_tried": 226856,
+          "wall_seconds": 31.7392,
+          "keys_per_second": 7147.5
+        },
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 18,
+          "search_space": 262144,
+          "victim_seed": 140197,
+          "recovered_seed": 140197,
+          "recovered": true,
+          "n_candidates_tried": 140198,
+          "wall_seconds": 19.6366,
+          "keys_per_second": 7139.6
+        },
+        {
+          "algorithm": "ECDH-P256",
+          "seed_bits": 18,
+          "search_space": 262144,
+          "victim_seed": 219635,
+          "recovered_seed": 219635,
+          "recovered": true,
+          "n_candidates_tried": 219636,
+          "wall_seconds": 30.7245,
+          "keys_per_second": 7148.6
+        }
+      ]
+    }
+  ],
+  "fit": {
+    "slope": 0.37983910411449845,
+    "intercept": -5.311609631329645,
+    "r_value": 0.9912148297267119,
+    "stderr": 0.03583859990362528,
+    "theoretical_slope_log10_of_2": 0.3010299956639812,
+    "n_points": 4,
+    "extrapolations": {
+      "24": {
+        "log10_seconds": 3.804528867418318,
+        "seconds_estimate": 6375.7145880183825,
+        "human_estimate": "1.8 hr"
+      },
+      "28": {
+        "log10_seconds": 5.3238852838763115,
+        "seconds_estimate": 210807.12427810743,
+        "human_estimate": "2.4 days"
+      },
+      "32": {
+        "log10_seconds": 6.843241700334305,
+        "seconds_estimate": 6970143.194602691,
+        "human_estimate": "80.7 days"
+      },
+      "40": {
+        "log10_seconds": 9.881954533250292,
+        "seconds_estimate": 7619992313.420999,
+        "human_estimate": "2.41e+02 yr"
+      },
+      "48": {
+        "log10_seconds": 12.920667366166281,
+        "seconds_estimate": 8330428979071.369,
+        "human_estimate": "2.64e+05 yr"
+      },
+      "64": {
+        "log10_seconds": 18.998093031998255,
+        "seconds_estimate": 9.956186700595818e+18,
+        "human_estimate": "3.15e+11 yr"
+      }
+    }
+  }
+}

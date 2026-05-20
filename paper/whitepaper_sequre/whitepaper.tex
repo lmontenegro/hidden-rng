@@ -1,0 +1,156 @@
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Core typography ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage{microtype}
+
+% ---------- Layout ----------
+\usepackage[margin=2.4cm, top=2.8cm, bottom=2.8cm, headheight=15pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.12}
+\usepackage{parskip}
+
+% ---------- Color palette (SeQure placeholder --- edit to match brand) ----------
+\usepackage{xcolor}
+\definecolor{sequreBlue}{HTML}{0B3D5C}    % deep quantum blue
+\definecolor{sequreAqua}{HTML}{2AA9A1}    % aqua accent
+\definecolor{sequreInk}{HTML}{1A202C}     % body ink
+\definecolor{sequreGrey}{HTML}{4A5568}    % secondary
+\definecolor{sequreSoft}{HTML}{F7FAFC}    % callout background
+\definecolor{sequreAmber}{HTML}{B7791F}   % warnings / CISO highlights
+\definecolor{sequreRed}{HTML}{C53030}     % attack / broken
+
+% ---------- Headers / footers ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0pt}
+\fancyhead[L]{\small\color{sequreGrey}SeQure Quantum Technology}
+\fancyhead[R]{\small\color{sequreGrey}Entropy Matters --- White Paper}
+\fancyfoot[C]{\small\color{sequreGrey}\thepage}
+
+% ---------- Section styling ----------
+\usepackage[explicit]{titlesec}
+\titleformat{\section}
+  {\Large\bfseries\color{sequreBlue}}
+  {\thesection}{0.6em}{#1}
+\titleformat{\subsection}
+  {\large\bfseries\color{sequreBlue}}
+  {\thesubsection}{0.5em}{#1}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{sequreInk}}
+  {\thesubsubsection}{0.4em}{#1}
+
+% ---------- Graphics, tables, math ----------
+\usepackage{graphicx}
+\graphicspath{{../figures/}}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{amsmath, amssymb}
+\usepackage{siunitx}
+\sisetup{group-separator={,}, group-minimum-digits=4}
+
+% ---------- Callout boxes ----------
+\usepackage[most]{tcolorbox}
+\tcbset{
+  enhanced, breakable, colback=sequreSoft, colframe=sequreBlue,
+  boxrule=0.8pt, arc=2pt, left=8pt, right=8pt, top=6pt, bottom=6pt,
+  fonttitle=\bfseries\color{white}
+}
+\newtcolorbox{cisobox}[1][]{
+  colback=sequreSoft, colframe=sequreAmber, title={\textcolor{white}{For the CISO}}, #1
+}
+\newtcolorbox{techbox}[1][]{
+  colback=sequreSoft, colframe=sequreAqua, title={\textcolor{white}{Technical Deep-Dive}}, #1
+}
+\newtcolorbox{keyfinding}[1][]{
+  colback=sequreSoft, colframe=sequreRed, title={\textcolor{white}{Key Finding}}, #1
+}
+
+% ---------- Lists ----------
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=1.2em}
+
+% ---------- Links ----------
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true, linkcolor=sequreBlue, citecolor=sequreBlue, urlcolor=sequreAqua,
+  pdftitle={Entropy Matters --- SeQure White Paper},
+  pdfauthor={SeQure Quantum Technology}
+}
+
+% ---------- Code ----------
+\usepackage{listings}
+\lstset{
+  basicstyle=\small\ttfamily\color{sequreInk}, frame=single, framerule=0.3pt,
+  rulecolor=\color{sequreGrey}, backgroundcolor=\color{sequreSoft},
+  xleftmargin=6pt, xrightmargin=6pt, aboveskip=6pt, belowskip=6pt,
+  columns=flexible, keepspaces=true, breaklines=true,
+  keywordstyle=\color{sequreBlue}\bfseries, commentstyle=\color{sequreGrey}\itshape,
+  stringstyle=\color{sequreAqua}
+}
+
+% ---------- Document metadata ----------
+\title{}
+\date{}
+
+% =============================================================================
+\begin{document}
+
+% ---------- Title page ----------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.5cm}
+{\color{sequreAqua}\rule{\textwidth}{1.2pt}}\\[0.6cm]
+{\LARGE\bfseries\color{sequreBlue} Entropy Matters}\\[0.4cm]
+{\Large\color{sequreInk} Measuring the security cost of degraded randomness in classical and post-quantum cryptography}\\[0.4cm]
+{\color{sequreAqua}\rule{\textwidth}{0.6pt}}\\[1.5cm]
+
+{\large\color{sequreInk} SeQure Quantum Technology}\\[0.4cm]
+{\color{sequreGrey} Technical White Paper}\\[0.2cm]
+{\color{sequreGrey} Version 1.0 --- \today}\\[3.5cm]
+
+\begin{minipage}{0.85\textwidth}
+\color{sequreGrey}\small
+This white paper quantifies, experimentally, how much security is lost when
+the entropy fed to deployed cryptographic algorithms degrades. Two
+experiments measure the impact on ECDSA (classical elliptic-curve
+signatures) and on the NIST-standardized post-quantum primitives
+ML-KEM-768 and ML-DSA-87. The results show a sharp asymmetry between the
+two families, and motivate certified quantum randomness as the only
+deployment path that closes the gap.
+\end{minipage}
+
+\vfill
+{\color{sequreAqua}\rule{\textwidth}{1.2pt}}
+\end{center}
+\end{titlepage}
+
+% ---------- Front matter ----------
+\pagenumbering{roman}
+\setcounter{page}{1}
+
+\input{sections/00_executive_summary}
+
+\newpage
+\tableofcontents
+\newpage
+
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+% ---------- Body ----------
+\input{sections/01_context}
+\input{sections/02_experiment_a}
+\input{sections/03_experiment_b}
+\input{sections/04_implications}
+\input{sections/05_conclusions}
+\input{sections/06_appendix}
+
+\end{document}

@@ -1,0 +1,14 @@
+{
+  "s_bits": 12,
+  "n_devices": 1000,
+  "input": "/Users/luis/Dev/entropy-matters/hidden-rng/results/multi_device_rsa/mdrsa_s12_n1000.jsonl",
+  "attack": {
+    "n_moduli": 1000,
+    "n_full_key_collision_pairs": 111,
+    "n_collision_pairs_from_shared_seed": 111,
+    "n_shared_factor_keys": 0,
+    "n_distinct_recovered_factors": 0,
+    "first_5_recovered_factors_hex": [],
+    "wall_seconds": 0.126
+  }
+}

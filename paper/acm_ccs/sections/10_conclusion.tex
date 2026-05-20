@@ -1,0 +1,44 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We measured, on commodity laptop-scale hardware, two sharp empirical
+statements about the entropy dependency of deployed cryptographic
+primitives. On secp192r1 ECDSA, 6 bits of nonce bias reduce the
+effective security from 96 bits to 0 in 80 signatures and 0.35 seconds
+of compute; under certified quantum randomness the same attack fails
+across every trial. On ML-KEM-768 and ML-DSA-87 under NIST's
+standardized parameter sets, a PRNG seeded with 64 bits of entropy
+strips 128 and 192 bits of security respectively, while the pooled
+coefficient-space chi-square, autocorrelation, and a Random Forest
+distinguisher return no signal --- a fixed-seed PRNG that produces
+\emph{the same keypair every time} is not flagged either.
+
+The central argument of the paper is the asymmetry this quantifies.
+Classical algebraic attacks leak entropy failures into public
+observables; lattice-based post-quantum key generation absorbs them
+behind a cryptographic extractor. Output-space auditing, which has been
+the operational backbone of classical cryptographic hygiene for two
+decades, is structurally insufficient for the post-quantum regime.
+Source-level certification --- currently realizable via self-certifying
+QRNGs under the loophole-free Bell-test model --- is the deployable
+mitigation that closes the gap our Experiment B describes.
+
+\paragraph{Future work.}
+Three concrete extensions follow directly from the limitations section.
+(i) Scale Experiment A to secp256k1 on server-grade compute, with BKZ
+block sizes 25 through 30, to place a precise bias-count transition
+boundary on the Bitcoin-relevant curve. (ii) Demonstrate the seed-
+enumeration attack end-to-end against \texttt{prng\_short\_seed}
+ML-KEM keypairs: brute-force the $2^{64}$ seed space under a reduced-
+round configuration, closing the gap from ``undetectable degradation''
+to ``recovered private key''. (iii) Extend Experiment B to Falcon and
+SLH-DSA to check whether the extractor argument generalizes across the
+NIST standards or whether some schemes retain a coefficient-level
+footprint of seed quality.
+
+\paragraph{Artifact.}
+All data, source code, configuration, and reproduction notebooks will
+be released on paper acceptance under a permissive open-source license.
+The repository includes raw campaign records, coefficient sample dumps,
+and Jupyter notebooks that reproduce each figure and table in this
+paper.

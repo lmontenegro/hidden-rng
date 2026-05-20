@@ -1,0 +1,134 @@
+\section{Business and Engineering Implications}
+\label{sec:implications}
+
+\subsection{For the CISO: procurement and compliance}
+
+The two experiments converge on a single procurement-level statement:
+
+\begin{cisobox}
+\textbf{``Uses a FIPS-approved random number generator'' is not a
+sufficient specification for post-quantum cryptographic services.} The
+guarantee the approval gives you is about the algorithm of the DRBG
+(AES-CTR, HMAC, Hash-DRBG), not about the entropy feeding it. Entropy
+failures upstream of the DRBG produce output that passes every standard
+statistical test.
+\end{cisobox}
+
+Practical implications for contracts and compliance documentation:
+
+\begin{enumerate}
+\item \textbf{Require source-level certification.} Contracts should
+      specify the entropy \emph{source}, not just the DRBG. Acceptable
+      evidence: a hardware entropy source with an official certification
+      (SP 800-90B, AIS-31, or an equivalent national standard), or a
+      self-certifying QRNG that emits a per-output proof.
+\item \textbf{Demand per-operation certificates for high-value keys.}
+      For root CA keys, code-signing keys, and long-lived PQC keypairs,
+      the certification cost per key is negligible relative to the asset
+      value. A QRNG that produces a Bell-test certificate per sample
+      gives a durable audit trail.
+\item \textbf{Treat ``short seed'' as a red flag in embedded systems.}
+      IoT devices, smart cards, and constrained TLS stacks routinely
+      seed their DRBG with 64 or 128 bits from a constrained hardware
+      source, then never reseed. Under post-quantum workloads, such
+      devices produce keypairs bounded by that seed entropy regardless
+      of the nominal algorithm level.
+\item \textbf{Update your threat model for silent entropy failures.}
+      The Minerva class of ECDSA bugs was detectable because the
+      signatures were public and analyzable. The analogous failure in
+      ML-KEM / ML-DSA deployments is \emph{not} detectable from public
+      traffic. Factor this into incident-response playbooks: an entropy
+      failure may never surface until an attacker exercises the seed
+      space against you.
+\end{enumerate}
+
+\subsection{For the architect: where to place the QRNG}
+
+A certified quantum source enters the stack at one of three natural
+points:
+
+\begin{enumerate}
+\item \textbf{Direct DRBG seeding (simplest).} The QRNG supplies the
+      initial seed and periodic reseeds to the operating system's DRBG
+      (Linux \texttt{random} subsystem, Windows \texttt{BCrypt}, BSD
+      \texttt{arc4random}). No application-layer change. Gives you
+      hardware-certified entropy for every downstream consumer.
+\item \textbf{Per-operation entropy injection (strongest).} The
+      application pulls bytes directly from the QRNG for each keypair or
+      nonce it generates, bypassing the operating system entirely. This
+      is the model used in the Experiment B campaign via a custom RNG
+      callback into liboqs. Best fit for HSMs, CA software, and any
+      critical-key lifecycle.
+\item \textbf{Hybrid with monitoring (production-ready).} Draw from both
+      the OS RNG and the QRNG, XOR the two streams before feeding the
+      application. The XOR keeps you safe if either side fails, and the
+      QRNG stream gives you a parallel audit trail. Most customer
+      deployments we have seen take this path.
+\end{enumerate}
+
+\begin{techbox}
+\textbf{Integration hook used in this paper.} The Experiment B campaign
+registers a custom RNG with liboqs using
+\texttt{OQS\_randombytes\_custom\_algorithm}. The callback pulls bytes
+from the active entropy source (see \texttt{src/experiment\_b/pqc\_key-gen.py}:
+\texttt{use\_entropy()} context manager). Swapping sources mid-campaign
+is a single line change; this is the API shape you should expect from
+any production QRNG SDK.
+\end{techbox}
+
+\subsection{For the cryptography engineer: what changed versus the
+ECDSA playbook}
+
+Hands-on recommendations that differ from the classical ECDSA
+\textbf{do's and don'ts}:
+
+\begin{itemize}
+\item \textbf{RFC 6979 does not help you here.} Deterministic nonces
+      protect ECDSA against nonce-reuse and nonce-bias, but the
+      post-quantum analog --- deterministic key generation --- requires a
+      \emph{seed} that is both unique per key and unpredictable. A
+      deterministic expansion of a weak seed is no better than the seed.
+      The entropy bottleneck is load-bearing.
+\item \textbf{Test suites catch classical bugs, not the PQC bug.}
+      The dieharder / NIST SP 800-22 / PractRand suites are designed
+      to detect the kind of defects Experiment B exposed the algorithm
+      to. They will pass the degraded sources in this paper with flying
+      colors, because the \emph{output of SHAKE} still looks uniform.
+      The thing that \emph{is} different is the \emph{entropy of the
+      seed pool}, and that is measured at the source, not the output.
+\item \textbf{Your key rotation schedule inherits the seed problem.}
+      If your DRBG is never reseeded with fresh high-entropy input, a
+      million ML-KEM keypairs are not independent --- they are points in
+      a single seed's orbit. Rotation frequency without reseeding buys
+      nothing.
+\item \textbf{Log entropy-source identity, not just algorithm.} The
+      operational metadata on every key should name the entropy source
+      used, not just the algorithm. This is the first thing an incident
+      responder will ask for.
+\end{itemize}
+
+\subsection{A concrete checklist}
+
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Role} & \textbf{Action} \\
+\midrule
+CISO / Compliance &
+Update procurement language: require source-level entropy certification
+for any service generating PQC keypairs or ECDSA nonces. \\
+\addlinespace[4pt]
+Security Architect &
+Inventory the entropy sources feeding each key-generation call site.
+Identify constrained seeds ($\leq 128$ bits) and short-lived pools. \\
+\addlinespace[4pt]
+Cryptography Engineer &
+Swap the application RNG for a QRNG-backed source at critical call
+sites (CA software, HSM firmware, TLS servers with long-lived PQC
+certificates). Wire the XOR hybrid as a safe default. \\
+\addlinespace[4pt]
+Incident Response &
+Add ``which entropy source was active?'' to the IR playbook for any
+suspected key-compromise event. Log per-operation entropy provenance
+where feasible. \\
+\bottomrule
+\end{tabularx}

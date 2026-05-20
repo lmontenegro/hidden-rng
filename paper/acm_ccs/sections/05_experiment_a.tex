@@ -1,0 +1,166 @@
+\section{Experiment A: ECDSA Nonce Bias}
+\label{sec:expa}
+
+\subsection{Scope of the comparison}
+\label{sec:expa:scope}
+
+Before describing the pipeline we state precisely what the two arms do
+and do not compare, to avoid a common misreading.
+
+\begin{itemize}
+\item The \emph{biased arm} is a parameterized failure-mode model in
+      which the top $b$ bits of every nonce are predictable (forced to
+      zero here; any fixed pattern yields equivalent information
+      leakage). The remaining $\lceil \log_2 n \rceil - b$ bits are
+      drawn from an AES-CTR keystream seeded from a 256-bit per-run
+      seed. This arm is not a sample of ``what a PRNG produces'' in
+      general: an honest AES-CTR source without forced MSBs would be
+      statistically indistinguishable from a QRNG for the purposes of
+      the HNP attack.
+\item The \emph{QRNG arm} draws full-width nonces from a certified
+      quantum source. It functions as a positive control --- a known-
+      uniform source that establishes the attack's baseline failure
+      rate when no MSB leakage is present.
+\end{itemize}
+
+Equivalently, Experiment~A measures the HNP attack's sensitivity to the
+amount of MSB information leaked per signature; it does not directly
+compare two technologies of random number generator. The
+PRNG--vs--QRNG technology comparison belongs in Experiment~B, where the
+entropy source is consumed whole (no forced-bit model is needed) and the
+surviving attack vector is seed predictability rather than nonce bias.
+Section~\ref{sec:discussion:scope} returns to this point.
+
+\subsection{Attack pipeline}
+
+For each of the 540 attack instances we proceed as follows:
+
+\begin{enumerate}
+\item Generate the private key $x$ from \texttt{urandom} in the biased
+      arm, or from the SeQRNG cache in the control arm.
+\item For the biased arm, draw each nonce $k_i$ from the MSB-fixed
+      generator: the top $b$ bits are forced to zero while the remaining
+      $\lceil \log_2 n \rceil - b$ bits come from an AES-CTR keystream
+      seeded deterministically from the run tuple. For the QRNG arm the
+      nonce is sampled directly from the SeQRNG cache.
+\item Sign $N$ distinct messages; record $(r_i, s_i, h_i)$.
+\item Build the $(m+2)$-dimensional HNP embedding lattice
+      (Section~\ref{sec:bg:hnp}) with $m = N$.
+\item Run LLL~\cite{lll1982}. Scan each row of the reduced basis for
+      vectors whose scaled final coordinate matches a valid private key
+      when multiplied against the generator.
+\item If LLL did not recover, run BKZ~\cite{bkz1994} at block size 20
+      and repeat the scan.
+\item Record success or failure along with per-phase wall-clock times
+      and the BKZ block that succeeded, if any.
+\end{enumerate}
+
+All runs are serial; the full campaign wall time is approximately 50
+minutes on the laptop.
+
+\subsection{Results}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{exp_a_heatmap.pdf}
+\caption{Key-recovery success rate on secp192r1 under MSB nonce bias
+(biased arm, 20 reps per cell, BKZ block 20). Rows index the number of
+MSBs fixed; columns index the number of signatures. The transition
+between the always-safe and always-broken regimes is sharp in $b$ and
+relatively shallow in $N$.}
+\label{fig:expa-heatmap}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{exp_a_qrng_vs_biased.pdf}
+\caption{Maximum recovery rate per bias level against the SeQRNG
+control arm. The QRNG arm remains at 0\% at every $N$ tested, including
+$N = 1000$ under the same BKZ budget.}
+\label{fig:expa-bars}
+\end{figure}
+
+Figure~\ref{fig:expa-heatmap} presents the full parameter sweep of the
+biased arm. Three regimes emerge:
+
+\paragraph{$b \geq 6$: uniform full break.}
+Recovery rate is 100\% across all $N \in \{80, \ldots, 500\}$. LLL alone
+is sufficient; BKZ is not invoked. Median wall time per recovery ranges
+from 0.35 s at $N = 80$ to 12.6 s at $N = 500$.
+
+\paragraph{$b = 4$: probabilistic break.}
+Recovery rate varies non-monotonically with $N$: 10\% at $N = 80$, 50\%
+at $N = 200$, 60\% at $N = 300$, and 35\% at $N = 500$. The non-
+monotonicity at the largest $N$ is attributable to BKZ block-20
+saturation at dimension 500; pushing to block sizes 25 or 30 would
+likely restore monotonicity at disproportionate compute cost (individual
+runs $\geq 100$ seconds).
+
+\paragraph{$b = 2$: no break within budget.}
+Recovery rate is 0\% across all $N$. This is consistent with the
+information-theoretic requirement $b \cdot N \geq 192$ holding with
+insufficient lattice-gap margin for BKZ-20 to surface the target
+vector. Larger BKZ blocks would converge on this regime.
+
+\paragraph{QRNG control.}
+All 60 attack instances on QRNG-sourced nonces fail to recover a valid
+key, including at $N = 1000$. Median LLL time at $N = 1000$ is 36 s;
+median total time including BKZ is 6 minutes. Figure~\ref{fig:expa-bars}
+juxtaposes the best biased-arm outcomes against the QRNG baseline. We
+reiterate the interpretation from Section~\ref{sec:expa:scope}: the
+QRNG arm establishes the baseline failure rate of the attack under a
+known-uniform source; the contrast it makes with the biased arm
+isolates the effect of the $b$ forced MSBs, not of the QRNG versus a
+PRNG in general.
+
+Table~\ref{tab:expa-summary} reports median wall-clock times per
+configuration; the cost of a full break is laptop-scale for $b \geq 4$
+and sub-second for $b \geq 6$.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{rrrrr}
+\toprule
+$b$ & $N$ & Success & Med.\ LLL (s) & Med.\ total (s) \\
+\midrule
+2 & 200 &   0\% & 1.93 &  13.83 \\
+2 & 500 &   0\% & 9.81 & 101.44 \\
+4 & 200 &  50\% & 1.87 &  14.57 \\
+4 & 300 &  60\% & 3.75 &  31.01 \\
+6 &  80 & 100\% & 0.35 &   0.37 \\
+6 & 500 & 100\% & 11.80 & 11.89 \\
+8 &  80 & 100\% & 0.34 &   0.35 \\
+8 & 500 & 100\% & 12.49 & 12.58 \\
+QRNG & 200  & 0\%  &  1.71 & 11.32 \\
+QRNG & 500  & 0\%  &  9.29 & 75.72 \\
+QRNG & 1000 & 0\%  & 36.30 & 356.22 \\
+\bottomrule
+\end{tabular}
+\caption{Selected campaign cells. Median wall times are per repetition
+(20 reps per cell). ``Total'' includes LLL plus any BKZ escalation.}
+\label{tab:expa-summary}
+\end{table}
+
+\subsection{Observations}
+
+\paragraph{Sharpness of the transition.}
+The $b = 6$ vs $b = 4$ contrast illustrates the sharpness: with 80
+signatures the recovery rate jumps from 10\% to 100\% over two bits of
+bias. Under deployed thresholds --- an RNG with a systematic $2^{-8}$
+bias in the most significant byte of the nonce --- ECDSA breaks on
+laptop-scale compute.
+
+\paragraph{QRNG protective effect.}
+Across 60 independent trials at $N \in \{200, 500, 1000\}$, no
+QRNG-sourced attack instance succeeded. Under the same BKZ budget, the
+biased arm at $b = 6$ achieves 100\% recovery at $N = 80$. The
+protective effect of the certified source is total within the attack
+budget considered.
+
+\paragraph{Scaling to secp256k1.}
+The campaign used secp192r1 to keep lattice dimension (and BKZ budget)
+tractable on the laptop. The attack mechanism is curve-agnostic; on
+secp256k1 the same bias levels require larger BKZ blocks (and therefore
+more compute per attempt) but are not qualitatively different.
+Section~\ref{sec:discussion} returns to this point.

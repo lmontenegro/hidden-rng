@@ -1,0 +1,95 @@
+% =============================================================================
+% ACM CCS submission draft.
+%
+% Uses the official ACM `acmart` class in `sigconf` (conference proceedings)
+% mode. Tectonic will fetch acmart from CTAN on first build.
+%
+% Before submission:
+%   * Replace the placeholder conference metadata below with the real
+%     CCS YYYY values provided by the chairs.
+%   * Toggle anonymization per venue policy: add `anonymous` to the
+%     documentclass options to double-blind, remove it for camera-ready.
+%   * Fill the CCS concepts block (selectable at the ACM CCS tool:
+%     https://dl.acm.org/ccs).
+% =============================================================================
+
+\documentclass[sigconf, nonacm=true, screen=true, review=true]{acmart}
+
+% --- Remove ACM boilerplate that a pre-submission draft should not carry.
+\setcopyright{none}
+\acmConference[CCS 'XX]{ACM SIGSAC Conference on Computer and Communications Security}{YYYY}{Location}
+\acmBooktitle{}
+\acmPrice{}
+\acmISBN{}
+\acmDOI{}
+\settopmatter{printacmref=false, printccs=true, printfolios=true}
+
+% --- Tables / graphics beyond acmart defaults. acmart already loads
+%     amsmath + amssymb + graphicx; re-loading would clash with \Bbbk.
+\usepackage{booktabs}
+\graphicspath{{../figures/}}
+
+% --- Title, authors, abstract.
+\title[Entropy Matters]{Entropy Matters: Empirical Bounds on Nonce-Bias
+Attacks and Blind Spots of Coefficient-Space Tests for Post-Quantum
+Key Generation}
+
+\author{Anonymous Authors}
+\affiliation{%
+  \institution{Submitted for double-blind review}
+  \country{}
+}
+\email{redacted@example.org}
+
+% --- Rendering helpers that acmart expects.
+\begin{document}
+
+\begin{abstract}
+\input{sections/00_abstract}
+\end{abstract}
+
+\begin{CCSXML}
+<ccs2012>
+<concept>
+<concept_id>10002978.10002997.10002998</concept_id>
+<concept_desc>Security and privacy~Cryptanalysis and other attacks</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10002978.10002997.10003002</concept_id>
+<concept_desc>Security and privacy~Public key (asymmetric) techniques</concept_desc>
+<concept_significance>500</concept_significance>
+</concept>
+<concept>
+<concept_id>10002978.10003014</concept_id>
+<concept_desc>Security and privacy~Mathematical foundations of cryptography</concept_desc>
+<concept_significance>300</concept_significance>
+</concept>
+</ccs2012>
+\end{CCSXML}
+
+\ccsdesc[500]{Security and privacy~Cryptanalysis and other attacks}
+\ccsdesc[500]{Security and privacy~Public key (asymmetric) techniques}
+\ccsdesc[300]{Security and privacy~Mathematical foundations of cryptography}
+
+\keywords{entropy quality, nonce bias, ECDSA, hidden number problem,
+ML-KEM, ML-DSA, post-quantum cryptography, quantum random number
+generators}
+
+\maketitle
+
+\input{sections/01_introduction}
+\input{sections/02_background}
+\input{sections/03_threat_model}
+\input{sections/04_methodology}
+\input{sections/05_experiment_a}
+\input{sections/06_experiment_b}
+\input{sections/07_security_margin}
+\input{sections/08_discussion}
+\input{sections/09_related_work}
+\input{sections/10_conclusion}
+
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{references}
+
+\end{document}

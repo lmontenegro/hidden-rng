@@ -1,0 +1,12 @@
+{
+  "source_id": "qrng",
+  "size_bytes": 4294967296,
+  "sha256": "9f50f8a32e50facb19c565329edd85cf403eb0b6fdc15aac9a750589ee681934",
+  "generated_at": "2026-05-17T23:59:31+00:00",
+  "python_version": "3.13.2",
+  "sources_module_version": "8d08b84d3727cb5d91cc6bf43025cb81ae4d8d15a17a5ae00317efa915eacd3e",
+  "seed_value": null,
+  "generation_seconds": 17647.4,
+  "qrng_api_calls": 4097,
+  "qrng_delay_ms": 100
+}

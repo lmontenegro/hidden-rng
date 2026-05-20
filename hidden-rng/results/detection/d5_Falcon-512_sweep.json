@@ -1,0 +1,221 @@
+{
+  "algorithm": "Falcon-512",
+  "cells": [
+    {
+      "algorithm": "Falcon-512",
+      "seed_bits": 10,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 0.6911333333333334,
+      "wall_seconds_stdev": 0.6970800838736775,
+      "keys_per_second_mean": 295.53333333333336,
+      "trials": [
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 10,
+          "search_space": 1024,
+          "victim_seed": 126,
+          "recovered_seed": 126,
+          "recovered": true,
+          "n_candidates_tried": 127,
+          "wall_seconds": 0.4333,
+          "keys_per_second": 293.1
+        },
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 10,
+          "search_space": 1024,
+          "victim_seed": 442,
+          "recovered_seed": 442,
+          "recovered": true,
+          "n_candidates_tried": 443,
+          "wall_seconds": 1.4804,
+          "keys_per_second": 299.2
+        },
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 10,
+          "search_space": 1024,
+          "victim_seed": 46,
+          "recovered_seed": 46,
+          "recovered": true,
+          "n_candidates_tried": 47,
+          "wall_seconds": 0.1597,
+          "keys_per_second": 294.3
+        }
+      ]
+    },
+    {
+      "algorithm": "Falcon-512",
+      "seed_bits": 12,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 5.190366666666667,
+      "wall_seconds_stdev": 2.8495201040409124,
+      "keys_per_second_mean": 297.03333333333336,
+      "trials": [
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 12,
+          "search_space": 4096,
+          "victim_seed": 1801,
+          "recovered_seed": 1801,
+          "recovered": true,
+          "n_candidates_tried": 1802,
+          "wall_seconds": 6.041,
+          "keys_per_second": 298.3
+        },
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 12,
+          "search_space": 4096,
+          "victim_seed": 595,
+          "recovered_seed": 595,
+          "recovered": true,
+          "n_candidates_tried": 596,
+          "wall_seconds": 2.0124,
+          "keys_per_second": 296.2
+        },
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 12,
+          "search_space": 4096,
+          "victim_seed": 2229,
+          "recovered_seed": 2229,
+          "recovered": true,
+          "n_candidates_tried": 2230,
+          "wall_seconds": 7.5177,
+          "keys_per_second": 296.6
+        }
+      ]
+    },
+    {
+      "algorithm": "Falcon-512",
+      "seed_bits": 14,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 27.791633333333333,
+      "wall_seconds_stdev": 15.583379503924471,
+      "keys_per_second_mean": 294.5,
+      "trials": [
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 14,
+          "search_space": 16384,
+          "victim_seed": 12552,
+          "recovered_seed": 12552,
+          "recovered": true,
+          "n_candidates_tried": 12553,
+          "wall_seconds": 42.4809,
+          "keys_per_second": 295.5
+        },
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 14,
+          "search_space": 16384,
+          "victim_seed": 8666,
+          "recovered_seed": 8666,
+          "recovered": true,
+          "n_candidates_tried": 8667,
+          "wall_seconds": 29.4476,
+          "keys_per_second": 294.3
+        },
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 14,
+          "search_space": 16384,
+          "victim_seed": 3361,
+          "recovered_seed": 3361,
+          "recovered": true,
+          "n_candidates_tried": 3362,
+          "wall_seconds": 11.4464,
+          "keys_per_second": 293.7
+        }
+      ]
+    },
+    {
+      "algorithm": "Falcon-512",
+      "seed_bits": 16,
+      "n_trials": 3,
+      "all_recovered": true,
+      "wall_seconds_mean": 163.26273333333333,
+      "wall_seconds_stdev": 48.07156928344793,
+      "keys_per_second_mean": 291.06666666666666,
+      "trials": [
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 16,
+          "search_space": 65536,
+          "victim_seed": 38051,
+          "recovered_seed": 38051,
+          "recovered": true,
+          "n_candidates_tried": 38052,
+          "wall_seconds": 130.3472,
+          "keys_per_second": 291.9
+        },
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 16,
+          "search_space": 65536,
+          "victim_seed": 63562,
+          "recovered_seed": 63562,
+          "recovered": true,
+          "n_candidates_tried": 63563,
+          "wall_seconds": 218.4284,
+          "keys_per_second": 291.0
+        },
+        {
+          "algorithm": "Falcon-512",
+          "seed_bits": 16,
+          "search_space": 65536,
+          "victim_seed": 40934,
+          "recovered_seed": 40934,
+          "recovered": true,
+          "n_candidates_tried": 40935,
+          "wall_seconds": 141.0126,
+          "keys_per_second": 290.3
+        }
+      ]
+    }
+  ],
+  "fit": {
+    "slope": 0.39243458516156093,
+    "intercept": -4.048759353839843,
+    "r_value": 0.9992547499191561,
+    "stderr": 0.010719169531197002,
+    "theoretical_slope_log10_of_2": 0.3010299956639812,
+    "n_points": 4,
+    "extrapolations": {
+      "24": {
+        "log10_seconds": 5.369670690037619,
+        "seconds_estimate": 234245.19442623892,
+        "human_estimate": "2.7 days"
+      },
+      "28": {
+        "log10_seconds": 6.939409030683864,
+        "seconds_estimate": 8697792.260329101,
+        "human_estimate": "100.7 days"
+      },
+      "32": {
+        "log10_seconds": 8.509147371330107,
+        "seconds_estimate": 322958984.87540716,
+        "human_estimate": "1.02e+01 yr"
+      },
+      "40": {
+        "log10_seconds": 11.648624052622594,
+        "seconds_estimate": 445270632625.9218,
+        "human_estimate": "1.41e+04 yr"
+      },
+      "48": {
+        "log10_seconds": 14.788100733915082,
+        "seconds_estimate": 613904382798257.6,
+        "human_estimate": "1.95e+07 yr"
+      },
+      "64": {
+        "log10_seconds": 21.06705409650006,
+        "seconds_estimate": 1.1669549660131158e+21,
+        "human_estimate": "3.70e+13 yr"
+      }
+    }
+  }
+}
