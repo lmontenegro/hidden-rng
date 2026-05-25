@@ -211,6 +211,52 @@ def sigs_path(base_dir: Path, source: str, n_sigs: int) -> Path:
 
 
 # ---------------------------------------------------------------------------
+# Checkpointing
+#
+# A cell's final JSON is only written after ALL its trials finish. The
+# 2026-05-21 run lost ~11h of compute when the first cell was killed at
+# 18/20 trials with nothing persisted. To make a cell resumable, each
+# completed trial is appended durably to a ``.partial.jsonl`` sidecar as it
+# finishes; on restart those trials are loaded and skipped. The sidecar is
+# removed once the final JSON is written.
+# ---------------------------------------------------------------------------
+
+def checkpoint_path_for(target: Path) -> Path:
+    """Partial-progress sidecar path for a cell's final JSON output."""
+    return target.with_suffix(".partial.jsonl")
+
+
+def _load_checkpoint(path: Optional[Path]) -> dict[tuple[int, int], dict]:
+    """Map (bias_bits, key_idx) -> completed trial result from a sidecar."""
+    done: dict[tuple[int, int], dict] = {}
+    if path is None or not path.exists():
+        return done
+    with path.open() as fh:
+        for line in fh:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                rec = json.loads(line)
+            except json.JSONDecodeError:
+                # Tolerate a torn final line from a hard kill; that trial reruns.
+                continue
+            done[(rec["bias_bits"], rec["key_idx"])] = rec
+    return done
+
+
+def _append_checkpoint(path: Optional[Path], record: dict) -> None:
+    """Durably append one completed trial result to the sidecar (fsync'd)."""
+    if path is None:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a") as fh:
+        fh.write(json.dumps(record) + "\n")
+        fh.flush()
+        os.fsync(fh.fileno())
+
+
+# ---------------------------------------------------------------------------
 # Cell orchestration
 # ---------------------------------------------------------------------------
 
@@ -237,6 +283,7 @@ def run_cell(
     bkz_blocks: tuple[int, ...],
     base_dir: Path,
     n_workers: int = 1,
+    checkpoint_path: Optional[Path] = None,
 ) -> dict:
     sigs_file = sigs_path(base_dir, source, n_sigs)
     by_key = load_sigs_by_key(sigs_file)
@@ -247,10 +294,34 @@ def run_cell(
         )
     chosen = key_indices[:n_trials]
 
+    done = _load_checkpoint(checkpoint_path)
+    if done:
+        print(
+            f"  resume: {len(done)} trial(s) already done in {checkpoint_path.name}",
+            flush=True,
+        )
+
+    def _emit(result: dict) -> None:
+        # Persist before logging so a kill right after the print can't lose it.
+        _append_checkpoint(checkpoint_path, result)
+        print(
+            f"  bias={result['bias_bits']}  key_idx={result['key_idx']}  "
+            f"success={result['success']}  stage={result['stage']}  "
+            f"wall={result['wall_seconds']}s",
+            flush=True,
+        )
+
     bias_cells: list[dict] = []
     for bias_bits in bias_bits_list:
+        # Seed with any trials already completed for this bias (resume).
+        trials: list[dict] = [
+            done[(bias_bits, k)] for k in chosen if (bias_bits, k) in done
+        ]
+
         worker_args = []
         for key_idx in chosen:
+            if (bias_bits, key_idx) in done:
+                continue
             sigs = by_key[key_idx]
             if len(sigs) < n_sigs:
                 raise RuntimeError(
@@ -259,27 +330,16 @@ def run_cell(
             d_true = int(sigs[0]["d_hex"], 16)
             worker_args.append((sigs, d_true, n_sigs, bias_bits, bkz_blocks, key_idx))
 
-        trials: list[dict] = []
         if n_workers <= 1:
             for arg in worker_args:
                 result = _trial_worker(arg)
                 trials.append(result)
-                print(
-                    f"  bias={bias_bits}  key_idx={result['key_idx']}  "
-                    f"success={result['success']}  stage={result['stage']}  "
-                    f"wall={result['wall_seconds']}s",
-                    flush=True,
-                )
-        else:
+                _emit(result)
+        elif worker_args:
             with _mp.Pool(processes=n_workers) as pool:
                 for result in pool.imap_unordered(_trial_worker, worker_args):
                     trials.append(result)
-                    print(
-                        f"  bias={bias_bits}  key_idx={result['key_idx']}  "
-                        f"success={result['success']}  stage={result['stage']}  "
-                        f"wall={result['wall_seconds']}s",
-                        flush=True,
-                    )
+                    _emit(result)
 
         successes = [t for t in trials if t["success"]]
         wall_secs = [t["wall_seconds"] for t in trials]
@@ -351,6 +411,7 @@ def run_campaign(
 
         cell_t0 = time.perf_counter()
         print(f"[{_ts()}] CELL  source={source} N={n_sigs}  starting", flush=True)
+        ckpt = checkpoint_path_for(target)
         cell = run_cell(
             source=source,
             n_sigs=n_sigs,
@@ -359,9 +420,11 @@ def run_campaign(
             bkz_blocks=bkz_blocks,
             base_dir=base_dir,
             n_workers=n_workers,
+            checkpoint_path=ckpt,
         )
         cell["wall_seconds_total"] = round(time.perf_counter() - cell_t0, 4)
         _atomic_write_json(target, cell)
+        ckpt.unlink(missing_ok=True)
 
         summary = "  ".join(
             f"bias={b['bias_bits']} {b['n_successes']}/{b['n_trials']}"
@@ -457,6 +520,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         f"bkz_blocks={list(bkz_blocks)}  n_workers={args.n_workers}",
         flush=True,
     )
+    out_path = args.output or (
+        output_dir / f"d3_hnp_{args.source}_N{args.N}.json"
+    )
+    ckpt = checkpoint_path_for(out_path)
     t0 = time.perf_counter()
     cell = run_cell(
         source=args.source,
@@ -466,6 +533,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         bkz_blocks=bkz_blocks,
         base_dir=args.results_dir,
         n_workers=args.n_workers,
+        checkpoint_path=ckpt,
     )
     cell["wall_seconds_total"] = round(time.perf_counter() - t0, 4)
 
@@ -478,10 +546,8 @@ def main(argv: Optional[list[str]] = None) -> int:
             f"mean_wall={b['wall_seconds_mean']:.2f}s"
         )
 
-    out_path = args.output or (
-        output_dir / f"d3_hnp_{args.source}_N{args.N}.json"
-    )
     _atomic_write_json(out_path, cell)
+    ckpt.unlink(missing_ok=True)
     print(f"\nWrote {out_path}")
     return 0
 
