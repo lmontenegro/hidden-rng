@@ -1,5 +1,27 @@
 # CLAUDE.md — entropy-matters
 
+## Continuation memory (portable across machines)
+The Hidden RNG project-memory notes are committed under `notes/claude-memory/`
+and imported below, so they auto-load on any machine after `git pull` — no
+copying into `~/.claude/` required. For this to load at startup, launch
+`claude` from **inside this repo directory** (it's discovered as cwd/ancestor;
+a parent-dir launch only lazy-loads it once you open files here). First use
+shows a one-time import-approval prompt.
+
+@notes/claude-memory/MEMORY.md
+@notes/claude-memory/project_hidden_rng.md
+@notes/claude-memory/project_hidden_rng_status.md
+@notes/claude-memory/project_hidden_rng_d3_campaign.md
+@notes/claude-memory/project_hidden_rng_deferred.md
+@notes/claude-memory/project_hidden_rng_findings.md
+@notes/claude-memory/project_hidden_rng_pivots.md
+@notes/claude-memory/reference_hidden_rng_layout.md
+@notes/claude-memory/feedback_hidden_rng_workflow.md
+@notes/claude-memory/user_lucho_role.md
+
+> The active project is `hidden-rng/` (per the notes above). The sections
+> below are LEGACY (Experiment A/B) and partly inaccurate for current work.
+
 ## Project overview
 Research project demonstrating that entropy quality has measurable, quantifiable impact on cryptographic algorithm security. Two experiments comparing QRNG (SeQRNG) entropy vs degraded PRNG entropy:
 - **Experiment A**: ECDSA nonce bias → private key recovery via lattice attack (HNP)
